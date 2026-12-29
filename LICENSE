@@ -19,3 +19,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+The iOS TestFlight workflow and the scripts in tool/asc_dist_signing.py and
+tool/ci_version.sh include MIT-licensed code adapted from Daybreak
+(https://github.com/madmax755/clock). The workflow also draws on Simmer
+(https://github.com/madmax755/cooking-scheduler). The notice above applies
+to those portions.
