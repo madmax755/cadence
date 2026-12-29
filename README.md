@@ -1,6 +1,6 @@
 # Cadence
 
-A Flutter habit journal for Android, iOS and the web. Check in from the dashboard or your phone’s home screen. The calendar, heatmaps, insights and optional AI coach all read the same local history.
+Cadence — free Flutter habit tracker with interactive home screen widgets and HabitKit import
 
 ![Cadence dashboard](docs/desktop.png)
 
@@ -25,7 +25,7 @@ On first launch Cadence creates six sample habits with fictional check-in histor
 
 The importer uses the time-zone offset on each record, including dates near daylight-saving transitions. It preserves zero and repeated counts, descriptions, current targets and active order. Colors and icons use the closest Cadence equivalents. Re-importing the same export is safe. Habits are matched by source ID. New dates and higher counts merge without duplicating check-ins or overwriting local names, archive choices or corrections to unchanged dates.
 
-Cadence tracks a single check-in per habit per day. The calendar shows imported counts above one. Weekly goals appear as Monday-to-date progress alongside daily statistics. Historical schedule changes, notifications, categories and notes are not recreated. Inverse habits are unsupported and will stop the import before any changes are saved. The importer uses local storage only. Archived habits are excluded from widgets and AI requests.
+Cadence tracks a single check-in per habit per day. The calendar shows imported counts above one. Weekly goals appear as Monday-to-date progress alongside daily statistics. Historical schedule changes, notifications, categories and notes are not recreated. Inverse habits are unsupported and will stop the import before any changes are saved. The importer uses local storage only. Archived habits are excluded from widgets and reviews.
 
 ## Tracking
 
@@ -50,24 +50,26 @@ To customize it, open **Widgets → Habit checklist → Choose habits & order**.
 
 Build with `flutter build apk --release`. Open Cadence once, then use **Widgets → Add to home screen**. If your launcher does not support pinning, long-press the home screen and find Cadence in the widget picker. The app and all three providers share private Android preferences. Widget changes are read on resume.
 
-The project uses debug signing for local testing. Configure your own release signing and a unique application ID before publishing.
+The Android application ID is `com.maxkendall.cadence`. For local release signing, create `android/key.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Use an absolute keystore path or one relative to `android/app`. Release builds use the debug key when this file is absent.
+
+The GitHub Actions **Android release** workflow builds and verifies signed APK and AAB artifacts. Set the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Run it manually or push a tag matching the version in `pubspec.yaml`, such as `v1.2.0`. Download the builds and `SHA256SUMS` from the workflow artifact.
 
 ### iOS
 
 The app targets iOS 15 and later. The interactive WidgetKit extension uses App Intents and requires iOS 17 or later.
 
 1. On a Mac, run `flutter pub get` and open `ios/Runner.xcworkspace` with Xcode.
-2. Choose your signing team for Runner and CadenceWidgets. Use unique bundle identifiers with the widget identifier prefixed by the app identifier.
-3. Register a shared App Group and enable it for both targets. Replace `group.app.cadence.cadence` consistently in `Runner/Runner.entitlements`, `Runner/AppDelegate.swift` and `CadenceWidgets/CadenceWidgets.swift` under `ios`. Both targets reference the same entitlements file.
+2. Choose your signing team for Runner (`com.maxkendall.cadence`) and CadenceWidgets (`com.maxkendall.cadence.widgets`).
+3. Register `group.com.maxkendall.cadence` and enable it for both targets. Both targets reference `ios/Runner/Runner.entitlements`.
 4. Build Runner, open it once and add Cadence through the Home Screen widget gallery. Check that a widget tap updates the app and that a change in the app updates all three widgets.
 
 The web build provides interactive previews. Native widgets require the installed mobile app. Operating systems control background refresh timing.
 
-## AI Coach
+## Back up and restore
 
-Without a provider, the three quick reviews use local calculations. **AI Coach → Connect AI** accepts an HTTPS endpoint compatible with OpenAI Chat Completions, a model identifier and a bearer key. Enter the full endpoint including the chat completions path. The form saves a session configuration. The first question makes the first request.
+Open **Settings → Back up and restore → Export backup** to save a JSON file containing your active and archived habits, check-ins and journal settings. Keep the file somewhere you can access if you switch devices or clear app data.
 
-Each request includes the current question, local date, habit names, sample flags, streaks and 28 daily statuses per habit. The client expects plain text in `choices[0].message.content`. It sends no previous conversation and gives the provider no write access. The key stays in memory until you disconnect or close the session. Use a trusted provider. A web provider must permit requests from the site origin. For a shared deployment, use an authenticated gateway and keep service credentials on the server.
+Choose **Import backup**, select the saved JSON file and confirm **Replace journal** to restore it. Cadence supports backups up to 16 MB and checks the file before asking for confirmation. To bring in another HabitKit export, use **Import from HabitKit** in Settings.
 
 ## Storage and checks
 
@@ -79,6 +81,6 @@ flutter test
 flutter test --update-goldens docs/render.dart
 ```
 
-The last command regenerates the screenshots using the current date. The tests use a mock AI provider and simulated widget storage. Verify launcher pinning, background refresh and WidgetKit signing on real devices before distribution.
+The last command regenerates the screenshots using the current date. The tests cover offline reviews, backup and restore, and simulated widget storage. Verify launcher pinning, background refresh and WidgetKit signing on real devices before distribution.
 
 Inter is bundled under the [SIL Open Font License](assets/OFL.txt). The interface uses Lucide icons and a custom pixel-art landscape.

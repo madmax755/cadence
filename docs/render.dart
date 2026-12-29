@@ -38,13 +38,13 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     tester.view.physicalSize = const Size(390, 920);
-    for (final tab in ['Widgets', 'Insights', 'AI Coach']) {
+    for (final tab in ['Widgets', 'Insights']) {
       await tester.pumpAndSettle();
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(MaterialApp),
-        matchesGoldenFile('${tab.split(" ").first.toLowerCase()}.png'),
+        matchesGoldenFile('${tab.toLowerCase()}.png'),
       );
       if (tab == 'Widgets') {
         await tester.tap(find.text('Choose habits & order'));

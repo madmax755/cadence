@@ -6,7 +6,7 @@ import 'style.dart';
 import 'dashboard.dart';
 import 'editor.dart';
 import 'extras.dart';
-import 'coach.dart';
+import 'reviews.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,7 +83,7 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> with WidgetsBindingObserver {
-  final coach = CoachSession();
+  String? reviewTopic;
   final scroll = ScrollController();
   int tab = 0;
   DateTime now = today();
@@ -113,7 +113,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     clock.cancel();
     scroll.dispose();
-    coach.dispose();
     super.dispose();
   }
 
@@ -129,7 +128,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     (LucideIcons.layoutGrid, 'Habits'),
     (LucideIcons.chartColumn, 'Insights'),
     (LucideIcons.panelsTopLeft, 'Widgets'),
-    (LucideIcons.sparkles, 'AI Coach'),
+    (LucideIcons.clipboardList, 'Reviews'),
   ];
   Widget navigation(bool mobile) {
     return Row(
@@ -292,7 +291,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         switch (tab) {
                           1 => Insights(store, now),
                           2 => WidgetStudio(store, now),
-                          3 => CoachPage(coach, store),
+                          3 => Reviews(
+                            store,
+                            now,
+                            reviewTopic,
+                            (topic) => setState(() => reviewTopic = topic),
+                          ),
                           _ => Dashboard(store, now, key: ValueKey(reset)),
                         },
                       ],

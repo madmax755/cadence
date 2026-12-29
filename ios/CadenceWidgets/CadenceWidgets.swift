@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-private let shared = UserDefaults(suiteName: "group.app.cadence.cadence")!
+private let shared = UserDefaults(suiteName: "group.com.maxkendall.cadence")!
 private let calendar = Calendar(identifier: .gregorian)
 private func key(_ date: Date) -> String {
     let parts = calendar.dateComponents([.year, .month, .day], from: date)

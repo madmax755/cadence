@@ -1,4 +1,4 @@
-package app.cadence.cadence
+package com.maxkendall.cadence
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

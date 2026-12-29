@@ -1,4 +1,4 @@
-package app.cadence.cadence
+package com.maxkendall.cadence
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -10,7 +10,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.cadence/widgets")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.maxkendall.cadence/widgets")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "read" -> result.success(JournalWidgets.read(this))
