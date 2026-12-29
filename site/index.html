@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d0b14">
+    <title>Cadence: Habit Heatmap Tracker</title>
+    <meta
+      name="description"
+      content="Cadence is a free habit tracker for Android and iPhone with colorful heatmaps, rest-day streaks, interactive widgets, and HabitKit import."
+    >
+    <link rel="canonical" href="https://cadence.maxkendall.com/">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="stylesheet" href="/styles.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Cadence">
+    <meta property="og:title" content="Cadence: Habit Heatmap Tracker">
+    <meta
+      property="og:description"
+      content="Build habits. See them stick. Free habit heatmaps, streaks, and home screen widgets for Android and iPhone."
+    >
+    <meta property="og:url" content="https://cadence.maxkendall.com/">
+    <meta property="og:image" content="https://cadence.maxkendall.com/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta
+      property="og:image:alt"
+      content="Cadence’s habit heatmaps over a pixel-art landscape at dusk, with the headline Build habits. See them stick."
+    >
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Cadence: Habit Heatmap Tracker">
+    <meta
+      name="twitter:description"
+      content="Free habit heatmaps, streaks, and home screen widgets for Android and iPhone."
+    >
+    <meta
+      name="twitter:image"
+      content="https://cadence.maxkendall.com/og.png"
+    >
+    <meta
+      name="twitter:image:alt"
+      content="Cadence’s habit heatmaps over a pixel-art landscape at dusk, with the headline Build habits. See them stick."
+    >
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://cadence.maxkendall.com/#website",
+            "name": "Cadence",
+            "url": "https://cadence.maxkendall.com/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "MobileApplication",
+            "@id": "https://cadence.maxkendall.com/#app",
+            "name": "Cadence: Habit Heatmap Tracker",
+            "url": "https://cadence.maxkendall.com/",
+            "description": "A free, offline habit tracker with heatmaps, interactive home screen widgets, and HabitKit import. Coming soon to Google Play and the App Store.",
+            "operatingSystem": "Android, iOS",
+            "applicationCategory": "LifestyleApplication",
+            "image": "https://cadence.maxkendall.com/assets/cadence-icon.png",
+            "screenshot": "https://cadence.maxkendall.com/assets/phone.webp",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": 0,
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://cadence.maxkendall.com/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is Cadence free?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Cadence is free and open source. Heatmaps, widgets, insights, and import are included without a subscription."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where can I get Cadence?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Cadence is coming soon to Google Play and the App Store. The source code is available on GitHub."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Cadence work offline?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Check-ins, insights, reviews, imports, and backups work offline. Your habits and history stay on your device."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Do rest days break a streak?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Cadence counts consecutive scheduled check-ins and skips rest days. A habit scheduled for weekdays can carry its streak across the weekend."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I bring my HabitKit history?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. An original HabitKit v2 JSON export can bring across active and archived habits and their check-ins. Cadence shows a preview before saving. Inverse habits cannot be imported."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I move my habits to a new phone?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Export a JSON backup from Settings, move the file to your new device, and restore it in Cadence. Restoring replaces the journal on the receiving device."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="/">
+          <img src="/assets/cadence-icon.png" width="36" height="36" alt="">
+          Cadence
+        </a>
+        <nav aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#switch">Switch</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="shell hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Free habit tracker for Android and iPhone</p>
+          <h1 id="hero-title">Build habits. <span>See them stick.</span></h1>
+          <p class="lede">
+            Check in with a tap, see your habit heatmaps fill in, and keep
+            streaks on your own schedule. It all works offline.
+          </p>
+          <div class="hero-actions">
+            <p class="availability">
+              Coming soon to Google Play and the App Store
+            </p>
+            <a class="source-link" href="https://github.com/madmax755/cadence"
+              >View source on GitHub <span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <figure class="hero-visual">
+          <img
+            class="app-screen"
+            src="/assets/phone.webp"
+            width="390"
+            height="844"
+            alt="Cadence dashboard showing today’s progress and green and lavender heatmaps for Morning run and Read."
+            fetchpriority="high"
+          >
+        </figure>
+      </section>
+
+      <section
+        class="section shell"
+        id="features"
+        aria-labelledby="features-title"
+      >
+        <div class="section-heading">
+          <p class="eyebrow">Features</p>
+          <h2 id="features-title">Make progress visible.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon heatmap-icon" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <h3>Habit heatmaps</h3>
+            <p>
+              See weeks of check-ins at a glance. Colored squares record the
+              days you showed up, and brighter squares mark longer runs.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">↻</span>
+            <h3>Streaks that respect rest days</h3>
+            <p>
+              Pick the weekdays that fit your routine. Cadence skips days off
+              when it counts your streak.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">✓</span>
+            <h3>One-tap check-ins</h3>
+            <p>
+              Check off a habit from the dashboard or a widget. Tap again to
+              undo it, or use the habit calendar to fix a past day.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon bars-icon" aria-hidden="true"
+              ><i></i><i></i><i></i
+            ></span>
+            <h3>Insights and offline reviews</h3>
+            <p>
+              See how often you follow through on scheduled habits, find your
+              longest active streak, and review your week offline.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">↓</span>
+            <h3>HabitKit import</h3>
+            <p>
+              Bring your active and archived habits and their check-ins from a
+              HabitKit v2 JSON export.
+            </p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon braces-icon" aria-hidden="true">{ }</span>
+            <h3>JSON backup and restore</h3>
+            <p>
+              Save your habits, history, and settings to a file you can keep and
+              restore on another device.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        class="section showcase"
+        id="widgets"
+        aria-labelledby="widgets-title"
+      >
+        <div class="shell showcase-inner">
+          <div class="showcase-copy">
+            <p class="eyebrow">Home screen widgets</p>
+            <h2 id="widgets-title">Check in without opening the app.</h2>
+            <dl class="detail-list widget-list">
+              <div>
+                <dt>Habit checklist</dt>
+                <dd>
+                  Choose which habits appear, arrange them, and tap any row to
+                  check in. Recent history sits beside today’s checkbox.
+                </dd>
+              </div>
+              <div>
+                <dt>Today</dt>
+                <dd>
+                  See the first three habits due today and your daily total. Tap
+                  a habit to check it off.
+                </dd>
+              </div>
+              <div>
+                <dt>Habit grid</dt>
+                <dd>
+                  Give one habit its own 18-week heatmap and check in right from
+                  the grid.
+                </dd>
+              </div>
+            </dl>
+            <p class="fine-print">
+              Available in the Android app and on iPhone with iOS 17 or later.
+            </p>
+          </div>
+          <figure class="showcase-visual widget-visual">
+            <img
+              class="app-screen"
+              src="/assets/widgets.webp"
+              width="390"
+              height="920"
+              alt="Cadence’s widget setup screen showing the Habit checklist and part of the Today widget preview."
+              loading="lazy"
+            >
+          </figure>
+        </div>
+      </section>
+
+      <section
+        class="section shell showcase-inner insights"
+        id="insights"
+        aria-labelledby="insights-title"
+      >
+        <div class="showcase-copy">
+          <p class="eyebrow">Insights</p>
+          <h2 id="insights-title">See where your routine is working.</h2>
+          <p class="section-lede">
+            Look back over 7, 30, or 90 days. Completion rates use your
+            scheduled check-ins, so they reflect the routine you planned.
+          </p>
+          <dl class="detail-list">
+            <div>
+              <dt>Compare habits</dt>
+              <dd>
+                See completion counts for each habit and open its calendar for a
+                closer look.
+              </dd>
+            </div>
+            <div>
+              <dt>Review your week offline</dt>
+              <dd>
+                See how this week compares with last week, find your longest
+                active streak, or pick a habit to focus on today.
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <figure class="showcase-visual insights-visual">
+          <img
+            class="app-screen"
+            src="/assets/insights.webp"
+            width="390"
+            height="920"
+            alt="Cadence Insights showing a sample seven-day completion chart and a breakdown by habit."
+            loading="lazy"
+          >
+        </figure>
+      </section>
+
+      <section class="section comparison" aria-labelledby="comparison-title">
+        <div class="shell">
+          <div class="section-heading">
+            <p class="eyebrow">Compare habit trackers</p>
+            <h2 id="comparison-title">
+              A free alternative to HabitKit Pro and Streaks.
+            </h2>
+            <p class="section-lede">
+              Cadence includes heatmaps, home screen check-ins, and history
+              import for free.
+            </p>
+          </div>
+          <div class="table-card">
+            <table aria-labelledby="comparison-title">
+              <thead>
+                <tr>
+                  <th scope="col">Compare</th>
+                  <th scope="col">Cadence</th>
+                  <th scope="col">HabitKit</th>
+                  <th scope="col">Streaks</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Price</th>
+                  <td><strong>Free</strong></td>
+                  <td>Free tier with Pro upgrade</td>
+                  <td>Paid</td>
+                </tr>
+                <tr>
+                  <th scope="row">Phones</th>
+                  <td>Android and iPhone</td>
+                  <td>Android and iPhone</td>
+                  <td>iPhone</td>
+                </tr>
+                <tr>
+                  <th scope="row">Tracking focus</th>
+                  <td>Heatmaps and scheduled streaks</td>
+                  <td>Heatmaps and flexible goals</td>
+                  <td>Task streaks and Apple Health integration</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="section shell switch"
+        id="switch"
+        aria-labelledby="switch-title"
+      >
+        <div class="section-heading">
+          <p class="eyebrow">Switch from HabitKit</p>
+          <h2 id="switch-title">Bring your check-in history with you.</h2>
+          <p class="section-lede">
+            Cadence reads the export locally and gives you a chance to review it
+            before saving.
+          </p>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3>Export from HabitKit</h3>
+            <p>
+              Save your original HabitKit v2 JSON export somewhere you can open
+              from Cadence.
+            </p>
+          </li>
+          <li>
+            <h3>Choose the JSON file</h3>
+            <p>
+              In Cadence, open
+              <strong
+                >Settings → Import from HabitKit → Choose JSON file</strong
+              >
+              and select the export.
+            </p>
+          </li>
+          <li>
+            <h3>Review and import</h3>
+            <p>
+              Check the habit and check-in counts, choose whether to keep
+              Cadence’s example habits, then tap <strong>Import habits</strong>.
+            </p>
+          </li>
+        </ol>
+        <p class="fine-print">
+          Inverse habits cannot be imported.
+          <a href="https://github.com/madmax755/cadence#import-from-habitkit"
+            >See what the importer supports <span aria-hidden="true">↗</span></a
+          >
+        </p>
+      </section>
+
+      <section class="section shell faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <div class="faq-list">
+          <details>
+            <summary>Is Cadence free?</summary>
+            <p>
+              Yes. Cadence is free and open source. Heatmaps, widgets, insights,
+              and import are included without a subscription.
+            </p>
+          </details>
+          <details>
+            <summary>Where can I get Cadence?</summary>
+            <p>
+              Cadence is coming soon to Google Play and the App Store. The
+              source code is available on GitHub.
+            </p>
+          </details>
+          <details>
+            <summary>Does Cadence work offline?</summary>
+            <p>
+              Yes. Check-ins, insights, reviews, imports, and backups work
+              offline. Your habits and history stay on your device.
+            </p>
+          </details>
+          <details>
+            <summary>Do rest days break a streak?</summary>
+            <p>
+              No. Cadence counts consecutive scheduled check-ins and skips rest
+              days. A habit scheduled for weekdays can carry its streak across
+              the weekend.
+            </p>
+          </details>
+          <details>
+            <summary>Can I bring my HabitKit history?</summary>
+            <p>
+              Yes. An original HabitKit v2 JSON export can bring across active
+              and archived habits and their check-ins. Cadence shows a preview
+              before saving. Inverse habits cannot be imported.
+            </p>
+          </details>
+          <details>
+            <summary>Can I move my habits to a new phone?</summary>
+            <p>
+              Yes. Export a JSON backup from Settings, move the file to your new
+              device, and restore it in Cadence. Restoring replaces the journal
+              on the receiving device.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <a class="brand" href="/">
+          <img src="/assets/cadence-icon.png" width="36" height="36" alt="">
+          Cadence
+        </a>
+        <nav aria-label="Footer">
+          <a href="/privacy">Privacy</a>
+          <a href="https://github.com/madmax755/cadence"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

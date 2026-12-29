@@ -1,0 +1,48 @@
+# Cadence: Habit Heatmap Tracker
+
+Cadence is a free, open-source habit tracker built with Flutter. It visualizes daily habit check-ins with color-coded heatmaps and counts streaks on the days a habit is scheduled.
+
+## Price, platforms, and availability
+
+Price: free. Heatmaps, widgets, insights, and import are included without a subscription.
+Mobile platforms: Android and iPhone. The iPhone app targets iOS 15 and later. Interactive iPhone home screen widgets require iOS 17 or later.
+Availability: coming soon to Google Play and the App Store.
+The source repository includes instructions for running the app and building it for the web. Home screen widgets require the native mobile app.
+
+## Habit tracking
+
+- Choose a schedule for each habit. Streaks count consecutive scheduled check-ins and skip rest days.
+- Record a daily check-in with one tap from the dashboard, or tap again to undo it. Use the calendar to correct past check-ins.
+- Each heatmap square represents one day. Brighter squares mark consecutive check-ins. The dashboard can display 20, 24, or 30 weeks.
+- Insights show 7-, 30-, and 90-day completion rates and counts by habit. Rates use scheduled check-ins as the denominator.
+- Offline reviews can summarize the past week, identify the longest active streak, or suggest a habit to focus on today.
+
+## Interactive home screen widgets
+
+- Habit checklist: choose and order active habits, see recent check-in history, and tap a row to toggle today's check-in.
+- Today: see the first three scheduled habits and the total for the day. Tap a habit to toggle its check-in.
+- Habit grid: display 18 weeks of history for a selected habit and check in from the widget.
+
+## Switching from HabitKit
+
+1. Save the original HabitKit v2 JSON export.
+2. In Cadence, open Settings, select Import from HabitKit, then Choose JSON file.
+3. Review the habit and check-in counts and select Import habits.
+
+Cadence imports active and archived habits and their check-in history. Inverse habits are unsupported. The repository documents which fields are preserved and how re-imports merge with existing data.
+
+## JSON backups and privacy
+
+Settings > Back up and restore > Export backup saves a JSON file with habits, check-ins, and settings. Use Import backup on the receiving device to restore it. A restore replaces that device's Cadence journal after confirmation.
+
+Cadence collects no data. Habits, check-ins, and settings stay on the device. The app works offline without an account. The Android release does not request internet permission. Imports and backups are read and written locally. Operating system device backups may include Cadence data, depending on device settings.
+
+The website uses no analytics or cookies.
+
+## Links
+
+- [Cadence website](https://cadence.maxkendall.com/)
+- [Privacy policy](https://cadence.maxkendall.com/privacy)
+- [Source code and documentation](https://github.com/madmax755/cadence)
+- [HabitKit import documentation](https://github.com/madmax755/cadence#import-from-habitkit)
+- [Short product reference](https://cadence.maxkendall.com/llms.txt)
