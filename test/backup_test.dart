@@ -20,6 +20,9 @@ void main() {
     start: start,
     log: {'2024-02-29'},
     sample: id == 'example',
+    reminderEnabled: id != 'example',
+    reminderHour: 6,
+    reminderMinute: 45,
     description: 'My café routine',
     dailyGoal: 2,
     weeklyGoal: 3,
@@ -46,7 +49,23 @@ void main() {
     expect(restored.encode(), journal.encode());
     expect(restored.checklistOrder.map((h) => h.id), ['2', 'example']);
     expect(restored.checklist.map((h) => h.id), ['2']);
+    expect(restored.habits.last.reminderEnabled, isTrue);
+    expect(restored.habits.last.reminderHour, 6);
+    expect(restored.habits.last.reminderMinute, 45);
+    expect(restored.archived.single.reminderEnabled, isTrue);
     expect(decodeBackup(encodeBackup(Journal([]))).habits, isEmpty);
+  });
+
+  test('Backups created before reminders default to off', () {
+    final root = jsonDecode(encodeBackup(Journal([habit('one', 'Read')])));
+    (root['journal']['habits'][0] as Map)
+      ..remove('reminderEnabled')
+      ..remove('reminderHour')
+      ..remove('reminderMinute');
+    final restored = decodeBackup(jsonEncode(root)).habits.single;
+    expect(restored.reminderEnabled, isFalse);
+    expect(restored.reminderHour, 9);
+    expect(restored.reminderMinute, 0);
   });
 
   test('Backup validation checks settings, schedules, dates and IDs', () {
@@ -57,6 +76,10 @@ void main() {
       (root) => root['journal']['habits'][0]['icon'] = -1,
       (root) => root['journal']['habits'][0]['color'] = 99,
       (root) => root['journal']['habits'][0]['days'] = [8],
+      (root) => root['journal']['habits'][0]['reminderEnabled'] = 'true',
+      (root) => root['journal']['habits'][0]['reminderHour'] = 24,
+      (root) => root['journal']['habits'][0]['reminderMinute'] = -1,
+      (root) => root['journal']['habits'][0].remove('reminderMinute'),
       (root) => root['journal']['habits'][0]['log'] = ['2024-02-30'],
       (root) =>
           root['journal']['habits'][0]['importedCounts']['2024-02-29'] = -1,

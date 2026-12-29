@@ -6,12 +6,17 @@ import 'style.dart';
 import 'dashboard.dart';
 import 'editor.dart';
 import 'extras.dart';
+import 'local_notifications.dart';
+import 'reminders.dart';
 import 'reviews.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
-  final journal = Journal([]);
+  final journal = Journal(
+    [],
+    reminderScheduler: Journal.native ? LocalNotifications() : null,
+  );
   try {
     await journal.load(first: true);
   } catch (_) {
@@ -288,6 +293,27 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               'Changes could not be saved. Tap to retry.',
                             ),
                           ),
+                        switch (store.reminderStatus) {
+                          ReminderStatus.ready => const SizedBox.shrink(),
+                          ReminderStatus.permissionRequired => const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Text(
+                              'Allow Cadence notifications in device settings to receive reminders.',
+                            ),
+                          ),
+                          ReminderStatus.limitReached => const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Text(
+                              'The device limit was reached. Turn off some reminders to make room for the rest.',
+                            ),
+                          ),
+                          ReminderStatus.failed => TextButton(
+                            onPressed: store.refreshReminders,
+                            child: const Text(
+                              'Reminders could not be scheduled. Tap to retry.',
+                            ),
+                          ),
+                        },
                         switch (tab) {
                           1 => Insights(store, now),
                           2 => WidgetStudio(store, now),

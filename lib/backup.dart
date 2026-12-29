@@ -90,7 +90,14 @@ Habit _habit(Object? row, Set<String> ids) {
       row['sample'] is! bool ||
       (row['description'] != null && row['description'] is! String) ||
       !_positiveGoal(row['weeklyGoal']) ||
-      !_positiveGoal(row['dailyGoal'])) {
+      !_positiveGoal(row['dailyGoal']) ||
+      (row.containsKey('reminderEnabled') && row['reminderEnabled'] is! bool) ||
+      (row.containsKey('reminderHour') && !_index(row['reminderHour'], 24)) ||
+      (row.containsKey('reminderMinute') &&
+          !_index(row['reminderMinute'], 60)) ||
+      (row['reminderEnabled'] == true &&
+          (!row.containsKey('reminderHour') ||
+              !row.containsKey('reminderMinute')))) {
     throw const FormatException('The backup contains an invalid habit.');
   }
   if (!ids.add(row['id'] as String)) {

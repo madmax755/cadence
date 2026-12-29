@@ -36,6 +36,12 @@ Cadence tracks a single check-in per habit per day. The calendar shows imported 
 - The streak counts consecutive scheduled check-ins and skips rest days. An unfinished current day keeps yesterday’s streak until the day ends. An extra check-in on a rest day counts toward the total. Changing weekdays recalculates historical statistics under the new schedule.
 - Insights cover rolling 7, 30 and 90 day windows including today. The percentage uses scheduled check-ins as the denominator.
 
+## Habit reminders
+
+On Android and iOS, turn on **Daily reminder** when creating or editing a habit, then tap the time to choose when to be reminded. Cadence asks for notification permission when you turn on the reminder. Reminders run locally on the habit’s selected weekdays, and tapping one opens Cadence. Android may deliver reminders later to save power. Open Cadence after changing time zones to update the schedule.
+
+Archive a habit from its detail sheet to pause its reminder. Restoring the habit reactivates it. On iOS, up to 64 repeats can be queued. An everyday habit uses one repeat, and a habit with selected weekdays uses one repeat per selected day.
+
 ## Home screen widgets
 
 **Habit checklist** has a row for every active habit, including rest days. Each compact row starts with the habit icon. The squares show one day each, oldest on the left through yesterday on the right. A colored square means you checked in. The checkbox at the end is for today. Tap anywhere on the row to toggle it. The total counts only the selected habits. On Android, scroll vertically for more habits or widen the widget for more days. The large iOS widget has page arrows when more than eight habits are selected.
@@ -67,9 +73,11 @@ The web build provides interactive previews. Native widgets require the installe
 
 ## Back up and restore
 
-Open **Settings → Back up and restore → Export backup** to save a JSON file containing your active and archived habits, check-ins and journal settings. Keep the file somewhere you can access if you switch devices or clear app data.
+Open **Settings → Back up and restore → Export backup** to save a JSON file containing your active and archived habits, check-ins, reminders and journal settings. Keep the file somewhere you can access if you switch devices or clear app data.
 
 Choose **Import backup**, select the saved JSON file and confirm **Replace journal** to restore it. Cadence supports backups up to 16 MB and checks the file before asking for confirmation. To bring in another HabitKit export, use **Import from HabitKit** in Settings.
+
+Reminder schedules use the destination device’s local time. If Cadence has yet to request notification permission on that device, turn a reminder off and back on in the habit editor to show the prompt.
 
 ## Storage and checks
 
