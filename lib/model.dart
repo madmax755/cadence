@@ -1,0 +1,273 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Local calendar days, encoded as UTC midnights so a day is always 24 hours.
+DateTime dayOf(DateTime date) => DateTime.utc(date.year, date.month, date.day);
+DateTime today() => dayOf(DateTime.now());
+DateTime shift(DateTime date, int days) => date.add(Duration(days: days));
+String keyOf(DateTime date) => date.toIso8601String().substring(0, 10);
+
+class Habit {
+  final String id;
+  String name;
+  int icon;
+  int color;
+  Set<int> days;
+  final Set<String> log;
+  DateTime start;
+  bool sample;
+  final String? description;
+  final int? weeklyGoal;
+  final int dailyGoal;
+  // A source snapshot preserves repeated and zero counts. Keeping it separate
+  // from the editable log also lets a re-import respect local corrections.
+  final Map<String, int> importedCounts;
+  int count(DateTime date) {
+    if (!done(date)) return 0;
+    return max(1, importedCounts[keyOf(date)] ?? 1);
+  }
+
+  int weekProgress(DateTime date) => stats(date, date.weekday).hits;
+  Habit({
+    required this.id,
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.days,
+    required this.start,
+    Set<String>? log,
+    this.sample = false,
+    this.description,
+    this.dailyGoal = 1,
+    this.weeklyGoal,
+    Map<String, int>? importedCounts,
+  }) : log = log ?? {},
+       importedCounts = importedCounts ?? {};
+  bool done(DateTime d) => log.contains(keyOf(d));
+  bool scheduled(DateTime d) =>
+      !d.isBefore(start) && (days.contains(d.weekday) || done(d));
+  void toggle(DateTime date) {
+    if (!log.remove(keyOf(date))) {
+      log.add(keyOf(date));
+      if (date.isBefore(start)) start = date;
+    }
+  }
+
+  int streak(DateTime date) {
+    int result = 0;
+    for (var d = date; !d.isBefore(start); d = shift(d, -1)) {
+      if (done(d)) {
+        result++;
+      } else if (days.contains(d.weekday) && d != date) {
+        break;
+      }
+    }
+    return result;
+  }
+
+  int best(DateTime date) {
+    int longest = 0, run = 0;
+    for (var d = start; !d.isAfter(date); d = shift(d, 1)) {
+      if (!scheduled(d)) continue;
+      run = done(d) ? run + 1 : 0;
+      longest = max(longest, run);
+    }
+    return longest;
+  }
+
+  ({int hits, int due}) stats(DateTime end, int window) {
+    int hits = 0, due = 0;
+    for (int i = 0; i < window; i++) {
+      final d = shift(end, -i);
+      if (scheduled(d)) due++;
+      if (done(d)) hits++;
+    }
+    return (hits: hits, due: due);
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'icon': icon,
+    'color': color,
+    'days': days.toList(),
+    'start': keyOf(start),
+    'log': log.toList(),
+    'sample': sample,
+    if (description != null) 'description': description,
+    if (dailyGoal != 1) 'dailyGoal': dailyGoal,
+    if (weeklyGoal != null) 'weeklyGoal': weeklyGoal,
+    if (importedCounts.isNotEmpty) 'importedCounts': importedCounts,
+  };
+  factory Habit.parse(Map<String, dynamic> map) => Habit(
+    id: map['id'],
+    name: map['name'],
+    icon: map['icon'],
+    color: map['color'],
+    days: Set<int>.from(map['days']),
+    start: dayOf(DateTime.parse(map['start'])),
+    log: Set<String>.from(map['log']),
+    sample: map['sample'] ?? false,
+    description: map['description'],
+    weeklyGoal: map['weeklyGoal'],
+    dailyGoal: map['dailyGoal'] ?? 1,
+    importedCounts: Map<String, int>.from(map['importedCounts'] ?? {}),
+  );
+}
+
+const allDays = {1, 2, 3, 4, 5, 6, 7};
+const palette = [
+  0xff58dfad,
+  0xffb094ff,
+  0xff60b0ff,
+  0xffff9660,
+  0xfff184ba,
+  0xffffd36b,
+  0xff5bdde5,
+  0xffff767a,
+  0xffb7e575,
+  0xff8e9bff,
+];
+
+List<Habit> examples(DateTime now) {
+  final rng = Random(298);
+  return List.generate(6, (i) {
+    final habit = Habit(
+      id: 'example$i',
+      name: [
+        'Morning run',
+        'Read',
+        'Drink water',
+        'Workout',
+        'Meditate',
+        'Journal',
+      ][i],
+      icon: i,
+      color: i,
+      days: allDays,
+      start: shift(now, -192),
+      sample: true,
+    );
+    final streak = [12, 8, 21, 5, 14, 7][i];
+    final completed = [true, false, true, false, true, false][i];
+    final frequency = [.67, .56, .79, .47, .63, .53][i];
+    for (int j = 0; j <= 192; j++) {
+      final day = shift(now, -j);
+      final offset = completed ? 0 : 1;
+      final add = j <= streak + offset
+          ? j >= offset && j < streak + offset
+          : rng.nextDouble() <
+                frequency +
+                    .12 * sin(j / 8 + i) -
+                    (day.weekday == 7 ? 0.13 : 0);
+      if (add) habit.toggle(day);
+    }
+    return habit;
+  });
+}
+
+class Journal extends ChangeNotifier {
+  List<Habit> habits;
+  List<Habit> archived = [];
+  bool list = false;
+  String? featured;
+  bool haptics = true;
+  bool saveError = false;
+  int weeks = 24;
+  Journal(this.habits);
+  static const bridge = MethodChannel('app.cadence/widgets');
+  static bool get android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get native => android || ios;
+  static const storageKey = 'cadence.v1';
+
+  Habit? get focus =>
+      habits.where((h) => h.id == featured).firstOrNull ?? habits.firstOrNull;
+
+  String encode() => jsonEncode({
+    'habits': habits,
+    'archived': archived,
+    'featured': focus?.id,
+    'list': list,
+    'weeks': weeks,
+    'haptics': haptics,
+    'palette': palette,
+  });
+  void restore(String raw) {
+    final json = jsonDecode(raw);
+    habits = [for (final m in json['habits']) Habit.parse(m)];
+    archived = [for (final m in json['archived'] ?? []) Habit.parse(m)];
+    list = json['list'] ?? false;
+    weeks = json['weeks'] ?? 24;
+    featured = json['featured'];
+    haptics = json['haptics'] ?? true;
+    notifyListeners();
+  }
+
+  Future<void> load({bool first = false}) async {
+    await _writing;
+    if (saveError) return;
+    final raw = native
+        ? await bridge.invokeMethod<String>('read')
+        : await SharedPreferencesAsync().getString(storageKey);
+    if (raw != null) {
+      if (!first && native) {
+        // Only check-ins can be edited outside the app. Preserve references
+        // held by open editors and calendars when returning from a widget.
+        final updates = <String, Habit>{
+          for (final map in jsonDecode(raw)['habits'])
+            map['id']: Habit.parse(map),
+        };
+        for (final h in habits) {
+          final other = updates[h.id];
+          if (other != null) {
+            h.log
+              ..clear()
+              ..addAll(other.log);
+          }
+        }
+        notifyListeners();
+      } else {
+        restore(raw);
+      }
+    } else if (first) {
+      habits = examples(today());
+      await save();
+    }
+  }
+
+  Future<void> _writing = Future.value();
+  Future<void> save() {
+    final raw = encode();
+    _writing = _writing.then((_) async {
+      try {
+        if (native) {
+          await bridge.invokeMethod('write', raw);
+        } else {
+          await SharedPreferencesAsync().setString(storageKey, raw);
+        }
+        if (saveError) {
+          saveError = false;
+          notifyListeners();
+        }
+      } catch (e) {
+        saveError = true;
+        notifyListeners();
+      }
+    });
+    notifyListeners();
+    return _writing;
+  }
+
+  void check(Habit h, DateTime d) {
+    if (d.isAfter(today())) return;
+    if (haptics) HapticFeedback.selectionClick();
+    h.toggle(d);
+    save();
+  }
+}

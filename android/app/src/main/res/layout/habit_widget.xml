@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/base" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="10dp" android:paddingBottom="10dp"
+    android:background="@drawable/widget_background" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:textStyle="bold" android:textSize="17sp"
+            android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end" android:text="Cadence"/>
+        <TextView android:id="@+id/score" android:layout_width="wrap_content" android:layout_height="32dp"
+            android:gravity="center" android:minWidth="40dp" android:textStyle="bold" android:textColor="#BC9FFF" android:textSize="16sp"/>
+    </LinearLayout>
+    <ImageView android:id="@+id/heat" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:scaleType="fitCenter" android:visibility="gone" android:contentDescription="18 weeks of check-ins"/>
+    <TextView android:id="@+id/item0" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:textSize="15sp"
+        android:ellipsize="end" android:maxLines="1" android:visibility="gone"/>
+    <TextView android:id="@+id/item1" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:textSize="15sp"
+        android:ellipsize="end" android:maxLines="1" android:visibility="gone"/>
+    <TextView android:id="@+id/item2" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:textSize="15sp"
+        android:ellipsize="end" android:maxLines="1" android:visibility="gone"/>
+</LinearLayout>
