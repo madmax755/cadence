@@ -1,0 +1,27 @@
+Cadence is a habit tracker built around habit heatmaps. Each habit gets a calendar heatmap of your check-ins, so weeks of progress are visible at a glance.
+
+Check in with one tap
+Tap to check in and tap again to undo. Open any habit to see its monthly calendar, streak, best streak and total days, and tap a past date to fix a missed check-in.
+
+Streaks that respect rest days
+Schedule habits for the weekdays that suit you, or set a weekly goal. Streaks skip the days you planned to rest.
+
+Home screen widgets
+Check in without opening the app. The habit checklist shows your chosen habits with their recent days and a checkbox for today. The Today widget shows what is due, and the habit grid gives one habit its own 18-week heatmap. Choose which habits appear and in what order.
+
+Insights and reviews
+See completion rates over 7, 30 and 90 days, compare habits, and read offline weekly reviews that highlight what is going well.
+
+Daily reminders
+Set an optional daily reminder for any habit, at a time you choose, on its scheduled days.
+
+Bring your HabitKit history
+Import an original HabitKit v2 JSON export. Cadence shows a preview before saving, and re-importing the same file is safe.
+
+Backup and restore
+Export all your habits, check-ins and settings to a JSON file, and restore it later or on another device.
+
+Private and offline
+No account, no ads and no tracking. Your habits stay on your device, and Cadence works without an internet connection.
+
+Cadence is open source under the MIT licence: https://github.com/madmax755/cadence
