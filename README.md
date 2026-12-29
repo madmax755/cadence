@@ -1,6 +1,8 @@
 # Cadence
 
-Cadence — free Flutter habit tracker with interactive home screen widgets and HabitKit import
+Cadence is a free, open-source habit tracker for Android and iPhone, built with Flutter. Check in with one tap, watch each habit fill in as a heatmap, keep streaks that respect rest days, and see your habits on the home screen with interactive widgets. Moving from HabitKit? Import your HabitKit JSON export and keep your history. No account, no ads and no subscription. Licensed under MIT.
+
+**Website: [cadence.maxkendall.com](https://cadence.maxkendall.com)** · [Android APK on GitHub Releases](https://github.com/madmax755/cadence/releases) · [Import from HabitKit](#import-from-habitkit)
 
 ![Cadence dashboard](docs/desktop.png)
 
