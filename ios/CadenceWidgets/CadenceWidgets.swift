@@ -142,14 +142,24 @@ struct HabitView: View {
     }
 }
 
-struct CadenceWidget: Widget {
-    let grid: Bool
+struct CadenceTodayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: grid ? "CadenceGrid" : "CadenceToday", provider: Provider()) { entry in
-            HabitView(entry: entry, grid: grid)
+        StaticConfiguration(kind: "CadenceToday", provider: Provider()) { entry in
+            HabitView(entry: entry, grid: false)
         }
-        .configurationDisplayName(grid ? "Habit grid" : "Today")
-        .description(grid ? "Check in on the habit selected in Cadence." : "Track your first three habits and daily total.")
+        .configurationDisplayName("Today")
+        .description("Track your first three habits and daily total.")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
+struct CadenceGridWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CadenceGrid", provider: Provider()) { entry in
+            HabitView(entry: entry, grid: true)
+        }
+        .configurationDisplayName("Habit grid")
+        .description("Check in on the habit selected in Cadence.")
         .supportedFamilies([.systemMedium])
     }
 }
@@ -275,7 +285,7 @@ struct ChecklistWidget: Widget {
 struct CadenceWidgets: WidgetBundle {
     var body: some Widget {
         ChecklistWidget()
-        CadenceWidget(grid: false)
-        CadenceWidget(grid: true)
+        CadenceTodayWidget()
+        CadenceGridWidget()
     }
 }
