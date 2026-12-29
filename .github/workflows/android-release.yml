@@ -127,7 +127,9 @@ jobs:
           fi
           expected_digest="$(keytool -exportcert -keystore "$keystore" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d ' ' -f 1)"
-          actual_digest="$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' <<< "$apk_signers")"
+          # Build Tools 36 prints "Signer #1", while 37 prefixes the signer with its scheme.
+          # All reported signing schemes must identify the same upload certificate.
+          actual_digest="$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$apk_signers" | sort -u)"
           if [[ "$actual_digest" != "$expected_digest" ]]; then
             echo "::error::The APK signer does not match the upload key."
             exit 1
