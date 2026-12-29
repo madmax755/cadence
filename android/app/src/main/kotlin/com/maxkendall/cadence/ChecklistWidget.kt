@@ -8,33 +8,89 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.json.JSONObject
+import java.util.Calendar
 
-private data class ChecklistRow(val id: String, val name: String, val tint: Int, val done: Boolean) {
-    fun views(context: Context, marks: MutableMap<Pair<Int, Boolean?>, Bitmap> = mutableMapOf()): RemoteViews {
+// Code points in lib/style.dart order, checked by checklist_test.dart.
+private val glyphs = intArrayOf(
+    58297, 57439, 57525, 58273, 58068, 58774,
+    58078, 57630, 57586, 57634, 57810, 58190,
+    58310, 57494, 57720, 57598, 57728, 57824,
+    57835, 57554, 58049, 58301, 58200, 57811,
+    57400, 57860, 57805, 58102, 58019, 58309
+)
+
+private data class ChecklistRow(
+    val id: String, val name: String, val tint: Int, val icon: Int, val log: Set<String>
+)
+
+private class RowRenderer(private val context: Context, widthDp: Int) {
+    private val font = Typeface.createFromAsset(context.assets,
+        "flutter_assets/packages/lucide_icons_flutter/assets/lucide.ttf")
+    private val icons = mutableMapOf<Pair<Int, Int>, Bitmap>()
+    private val marks = mutableMapOf<Pair<Int, Boolean>, Bitmap>()
+    private val clock = Calendar.getInstance()
+    val today = JournalWidgets.date(clock)
+    // Subtract side padding, icon, checkbox and gutters. A day is 9dp plus a 2dp gap.
+    private val days = List(((widthDp - 78 + 2) / 11).coerceAtLeast(1)) {
+        clock.add(Calendar.DATE, -1)
+        JournalWidgets.date(clock)
+    }.reversed()
+
+    fun views(habit: ChecklistRow): RemoteViews {
         val row = RemoteViews(context.packageName, R.layout.checklist_row)
-        row.setTextViewText(R.id.list_name, name)
-        row.setContentDescription(R.id.checklist_row, if (done) "Undo $name" else "Check in $name")
-        row.setImageViewBitmap(R.id.list_dot, marks.getOrPut(tint to null) { mark(dot = true) })
-        row.setImageViewBitmap(R.id.list_check, marks.getOrPut(tint to done) { mark(dot = false) })
+        val done = today in habit.log
+        row.setContentDescription(R.id.checklist_row,
+            if (done) "Undo ${habit.name}" else "Check in ${habit.name}")
+        row.setImageViewBitmap(R.id.list_icon, icons.getOrPut(habit.icon to habit.tint) { icon(habit) })
+        row.setImageViewBitmap(R.id.list_history, history(habit))
+        row.setImageViewBitmap(R.id.list_check, marks.getOrPut(habit.tint to done) { mark(habit.tint, done) })
         // The stable ID survives a reorder between rendering and tapping.
-        row.setOnClickFillInIntent(R.id.checklist_row, Intent().putExtra("habitId", id))
+        row.setOnClickFillInIntent(R.id.checklist_row, Intent().putExtra("habitId", habit.id))
         return row
     }
 
-    private fun mark(dot: Boolean): Bitmap {
+    private fun icon(habit: ChecklistRow): Bitmap {
+        val image = Bitmap.createBitmap(54, 54, Bitmap.Config.ARGB_8888)
+        val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = font
+            textAlign = Paint.Align.CENTER
+            textSize = 54f
+            color = habit.tint
+        }
+        val glyph = glyphs.getOrElse(habit.icon) { glyphs.first() }.toChar()
+        Canvas(image).drawText(glyph.toString(), 27f, 27f - (brush.ascent() + brush.descent()) / 2, brush)
+        return image
+    }
+
+    private fun history(habit: ChecklistRow): Bitmap {
+        val image = Bitmap.createBitmap(days.size * 11 - 2, 9, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(image)
+        val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+        days.forEachIndexed { i, day ->
+            brush.color = if (day in habit.log) habit.tint else 0xff383740.toInt()
+            val x = i * 11f
+            canvas.drawRoundRect(x, 0f, x + 9f, 9f, 2f, 2f, brush)
+        }
+        return image
+    }
+
+    private fun mark(tint: Int, done: Boolean): Bitmap {
         val image = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(image)
         val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint }
-        if (!dot && !done) {
+        if (!done) {
             brush.style = Paint.Style.STROKE
             brush.strokeWidth = 4f
         }
         canvas.drawRoundRect(2f, 2f, 46f, 46f, 12f, 12f, brush)
-        if (!dot && done) {
+        if (done) {
             brush.color = 0xff0e0e13.toInt()
             brush.style = Paint.Style.STROKE
             brush.strokeWidth = 5f
@@ -54,13 +110,12 @@ private fun readRows(context: Context): List<ChecklistRow> {
     val root = JSONObject(JournalWidgets.read(context) ?: return emptyList())
     val habits = root.getJSONArray("habits")
     val palette = root.getJSONArray("palette")
-    val today = JournalWidgets.date()
     val rows = (0 until habits.length()).map { index ->
         val habit = habits.getJSONObject(index)
         val log = habit.getJSONArray("log")
         ChecklistRow(habit.getString("id"), habit.getString("name"),
             palette.getLong(habit.getInt("color")).toInt(),
-            (0 until log.length()).any { log.getString(it) == today })
+            habit.optInt("icon"), (0 until log.length()).map { log.getString(it) }.toSet())
     }
     // Journals created before the checklist default to all active habits.
     val order = root.optJSONArray("checklist") ?: return rows
@@ -72,16 +127,41 @@ private fun readRows(context: Context): List<ChecklistRow> {
 }
 
 class ChecklistWidget : JournalWidgets() {
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle
+    ) {
+        update(context, manager, intArrayOf(appWidgetId))
+    }
+
     companion object {
         @Suppress("DEPRECATION")
         fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val rows = readRows(context)
+            ids.forEach { id ->
+                val options = manager.getAppWidgetOptions(id)
+                val portrait = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                    .takeIf { it > 0 } ?: 300
+                val landscape = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+                val normal = layout(context, rows, portrait)
+                val views = if (landscape > portrait) {
+                    RemoteViews(layout(context, rows, landscape), normal)
+                } else normal
+                manager.updateAppWidget(id, views)
+            }
+            if (Build.VERSION.SDK_INT < 31) {
+                manager.notifyAppWidgetViewDataChanged(ids, R.id.checklist_rows)
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        private fun layout(context: Context, rows: List<ChecklistRow>, width: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.checklist_widget)
+            val renderer = RowRenderer(context, width)
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             views.setOnClickPendingIntent(R.id.list_header, open)
             views.setOnClickPendingIntent(R.id.list_empty, open)
-            views.setTextViewText(R.id.list_score, "${rows.count { it.done }} / ${rows.size}")
+            views.setTextViewText(R.id.list_score, "${rows.count { renderer.today in it.log }} / ${rows.size}")
             views.setEmptyView(R.id.checklist_rows, R.id.list_empty)
             // Collection rows require a mutable template to fill in the habit ID.
             // Keep both the action and the non-exported receiver fixed.
@@ -93,17 +173,15 @@ class ChecklistWidget : JournalWidgets() {
 
             if (Build.VERSION.SDK_INT >= 31) {
                 val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
-                // Reuse the same bitmaps across rows to keep collection updates compact.
-                val marks = mutableMapOf<Pair<Int, Boolean?>, Bitmap>()
-                rows.forEachIndexed { index, row -> items.addItem(index.toLong(), row.views(context, marks)) }
+                rows.forEachIndexed { index, row -> items.addItem(index.toLong(), renderer.views(row)) }
                 views.setRemoteAdapter(R.id.checklist_rows, items.build())
             } else {
-                views.setRemoteAdapter(R.id.checklist_rows, Intent(context, ChecklistService::class.java))
+                // Extras alone do not distinguish adapter instances in older launchers.
+                val intent = Intent(context, ChecklistService::class.java)
+                    .setData(Uri.parse("cadence://checklist/$width"))
+                views.setRemoteAdapter(R.id.checklist_rows, intent)
             }
-            manager.updateAppWidget(ids, views)
-            if (Build.VERSION.SDK_INT < 31) {
-                manager.notifyAppWidgetViewDataChanged(ids, R.id.checklist_rows)
-            }
+            return views
         }
     }
 }
@@ -112,13 +190,18 @@ class ChecklistWidget : JournalWidgets() {
 class ChecklistService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
         val context = applicationContext
+        val width = intent.data?.lastPathSegment?.toIntOrNull() ?: 300
         return object : RemoteViewsFactory {
+            private lateinit var renderer: RowRenderer
             private var rows = emptyList<ChecklistRow>()
             override fun onCreate() { onDataSetChanged() }
-            override fun onDataSetChanged() { rows = readRows(context) }
+            override fun onDataSetChanged() {
+                renderer = RowRenderer(context, width)
+                rows = readRows(context)
+            }
             override fun onDestroy() { rows = emptyList() }
             override fun getCount() = rows.size
-            override fun getViewAt(position: Int) = rows.getOrNull(position)?.views(context)
+            override fun getViewAt(position: Int) = rows.getOrNull(position)?.let(renderer::views)
             override fun getLoadingView(): RemoteViews? = null
             override fun getViewTypeCount() = 1
             override fun getItemId(position: Int) = position.toLong()

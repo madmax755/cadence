@@ -38,7 +38,7 @@ Cadence tracks a single check-in per habit per day. The calendar shows imported 
 
 ## Home screen widgets
 
-**Habit checklist** has a row for every active habit, including rest days. The checkbox on the right shows whether you checked in today. Tap anywhere on the row to toggle it. The total counts only the selected habits. Android supports vertical scrolling and resizing. The large iOS widget has page arrows when more than six habits are selected.
+**Habit checklist** has a row for every active habit, including rest days. Each compact row starts with the habit icon. The squares show one day each, oldest on the left through yesterday on the right. A colored square means you checked in. The checkbox at the end is for today. Tap anywhere on the row to toggle it. The total counts only the selected habits. On Android, scroll vertically for more habits or widen the widget for more days. The large iOS widget has page arrows when more than eight habits are selected.
 
 To customize it, open **Widgets → Habit checklist → Choose habits & order**. Tick the habits to include, drag the handles, then tap **Save checklist**. The widget and preview share the same order across all copies, independent of the dashboard and Today widget. New habits appear at the end. Archived habits stay hidden.
 

@@ -24,8 +24,8 @@ class ChecklistCard extends StatelessWidget {
         ),
       ),
       child: Container(
-        width: 320,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 9),
+        width: 440,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: box(
           color: const Color(0xfa19191f),
           r: 22,
@@ -34,18 +34,20 @@ class ChecklistCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Checklist', style: type(17, weight: bold)),
-                ),
-                Text(
-                  '$count / ${habits.length}',
-                  style: type(15, weight: semi, color: accent),
-                ),
-              ],
+            SizedBox(
+              height: 28,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('Checklist', style: type(15, weight: bold)),
+                  ),
+                  Text(
+                    '$count / ${habits.length}',
+                    style: type(14, weight: semi, color: accent),
+                  ),
+                ],
+              ),
             ),
-            gap(8),
             if (habits.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 22),
@@ -58,37 +60,29 @@ class ChecklistCard extends StatelessWidget {
               )
             else
               SizedBox(
-                height: math.min(6, habits.length) * 44.0,
+                height: math.min(8, habits.length) * 28.0,
                 child: ListView.builder(
                   primary: false,
                   padding: EdgeInsets.zero,
-                  itemExtent: 44,
+                  itemExtent: 28,
                   itemCount: habits.length,
                   itemBuilder: (context, i) {
                     final h = habits[i];
                     final checked = h.done(now);
                     return Semantics(
+                      label: h.name,
                       checked: checked,
                       child: Tap(
                         key: ValueKey('checklist-${h.id}'),
+                        tip: h.name,
                         onTap: () => store.check(h, now),
                         child: Row(
                           children: [
-                            Container(
-                              width: 9,
-                              height: 9,
-                              decoration: box(r: 3, color: h.tint, line: null),
-                            ),
-                            gap(12),
-                            Expanded(
-                              child: Text(
-                                h.name,
-                                style: type(14),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            gap(10),
-                            _Box(checked, h.tint),
+                            Icon(h.glyph, size: 18, color: h.tint),
+                            gap(9),
+                            Expanded(child: _History(h, now)),
+                            gap(9),
+                            _Box(checked, h.tint, size: 18),
                           ],
                         ),
                       ),
@@ -107,7 +101,7 @@ class ChecklistCard extends StatelessWidget {
         Text('Habit checklist', style: type(20, weight: semi)),
         gap(6),
         Text(
-          'Tap a row to check in or undo. Pick which habits appear and arrange them independently of your dashboard.',
+          'Each square is one day, ending with yesterday. Widen the widget to see more days. Tap a row to check in or undo today.',
           style: type(14, color: muted, height: 1.5),
         ),
         if (store.habits.isNotEmpty) ...[
@@ -151,22 +145,55 @@ class ChecklistCard extends StatelessWidget {
   }
 }
 
+class _History extends StatelessWidget {
+  final Habit habit;
+  final DateTime now;
+  const _History(this.habit, this.now);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final count = math.max(1, ((constraints.maxWidth + 2) / 11).floor());
+      return Row(
+        textDirection: TextDirection.ltr,
+        spacing: 2,
+        children: [
+          for (var offset = -count; offset < 0; offset++)
+            Expanded(
+              child: Container(
+                height: 9,
+                decoration: box(
+                  r: 2,
+                  color: habit.done(shift(now, offset))
+                      ? habit.tint
+                      : const Color(0xff383740),
+                  line: null,
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
 class _Box extends StatelessWidget {
   final bool checked;
   final Color tint;
-  const _Box(this.checked, this.tint);
+  final double size;
+  const _Box(this.checked, this.tint, {this.size = 22});
   @override
   Widget build(BuildContext context) => AnimatedContainer(
     duration: const Duration(milliseconds: 160),
-    width: 22,
-    height: 22,
+    width: size,
+    height: size,
     decoration: BoxDecoration(
       color: checked ? tint : Colors.transparent,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(size * .27),
       border: Border.all(color: tint, width: 1.7),
     ),
     child: checked
-        ? const Icon(LucideIcons.check600, color: bg, size: 16)
+        ? Icon(LucideIcons.check600, color: bg, size: size - 6)
         : null,
   );
 }

@@ -14,6 +14,7 @@ struct Habit: Decodable, Identifiable {
     let days: [Int]
     let log: Set<String>
     let color: Int
+    let icon: Int?
 }
 
 struct ChecklistItem: Decodable {
@@ -166,13 +167,44 @@ struct ShowChecklistPage: AppIntent {
     }
 }
 
+// Native equivalents of the habit picker icons in lib/style.dart.
+private let symbols = [
+    "shoeprints.fill", "book", "drop", "dumbbell", "camera.macro", "square.and.pencil",
+    "leaf", "moon", "heart", "music.note", "bicycle", "carrot",
+    "brain", "cup.and.saucer", "sun.max", "character.book.closed", "target", "timer",
+    "leaf.circle", "flame", "bed.double", "pills", "dog", "paintbrush",
+    "waveform.path.ecg", "wallet.pass", "laptopcomputer", "fork.knife", "chart.bar", "bird"
+]
+
+private struct DayStrip: View {
+    let habit: Habit
+    let date: Date
+    let tint: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let count = max(1, Int((size.width + 2) / 11))
+            let pitch = (size.width + 2) / CGFloat(count)
+            let blank = Color(red: 0.22, green: 0.216, blue: 0.25)
+            for index in 0..<count {
+                let day = calendar.date(byAdding: .day, value: index - count, to: date)!
+                let rect = CGRect(x: CGFloat(index) * pitch, y: 0, width: pitch - 2, height: 9)
+                context.fill(Path(roundedRect: rect, cornerRadius: 2),
+                             with: .color(habit.log.contains(key(day)) ? tint : blank))
+            }
+        }
+        .frame(height: 9)
+    }
+}
+
 struct ChecklistView: View {
     let entry: Entry
 
     @ViewBuilder func list(_ journal: Journal) -> some View {
         let rows = journal.selected
         let today = key(entry.date)
-        let pages = max(1, (rows.count + 5) / 6)
+        let perPage = 8
+        let pages = max(1, (rows.count + perPage - 1) / perPage)
         let page = min(max(0, entry.page), pages - 1)
         HStack {
             Text("Checklist").font(.headline)
@@ -181,17 +213,19 @@ struct ChecklistView: View {
                 .font(.subheadline.bold()).foregroundStyle(Color(red: 0.74, green: 0.62, blue: 1))
         }
         if rows.isEmpty { Text("Choose habits in Cadence").font(.subheadline) }
-        ForEach(Array(rows.dropFirst(6 * page).prefix(6))) { habit in
+        ForEach(Array(rows.dropFirst(perPage * page).prefix(perPage))) { habit in
             let checked = habit.log.contains(today)
             Button(intent: ToggleHabit(habit.id)) {
-                HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 3).fill(journal.tint(habit)).frame(width: 9, height: 9)
-                    Text(habit.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Spacer(minLength: 4)
+                HStack(spacing: 9) {
+                    let icon = habit.icon ?? 0
+                    Image(systemName: symbols.indices.contains(icon) ? symbols[icon] : "circle")
+                        .resizable().scaledToFit().frame(width: 18, height: 18)
+                    DayStrip(habit: habit, date: entry.date, tint: journal.tint(habit))
                     Image(systemName: checked ? "checkmark.square.fill" : "square")
-                        .font(.title2).foregroundStyle(journal.tint(habit))
+                        .resizable().scaledToFit().frame(width: 18, height: 18)
                 }
-                .frame(maxHeight: 42)
+                .foregroundStyle(journal.tint(habit))
+                .frame(maxHeight: 28)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(checked ? "Undo \(habit.name)" : "Check in \(habit.name)")
@@ -213,7 +247,7 @@ struct ChecklistView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             if let journal = entry.journal, !journal.habits.isEmpty {
                 list(journal)
             } else {
@@ -232,7 +266,7 @@ struct ChecklistWidget: Widget {
             ChecklistView(entry: entry)
         }
         .configurationDisplayName("Habit checklist")
-        .description("Check off your habits in the order you choose in Cadence.")
+        .description("See recent check-ins and tick off today’s habits in your chosen order.")
         .supportedFamilies([.systemLarge])
     }
 }
