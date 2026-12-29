@@ -192,7 +192,7 @@ class ArchiveSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Tap a habit to see its history. Restore it to include it in your dashboard, widgets and coach.',
+            'Tap a habit to see its history. Restore it to include it in your dashboard, widgets and reviews.',
             style: type(14, color: muted, height: 1.5),
           ),
           gap(16),

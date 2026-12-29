@@ -1,5 +1,5 @@
 name: cadence
-description: A local-first habit journal with home screen widgets and an optional coach.
+description: A free Flutter habit tracker with interactive home screen widgets and HabitKit import.
 publish_to: none
 version: 1.2.0+3
 environment:
@@ -11,7 +11,6 @@ dependencies:
   lucide_icons_flutter: ^3.1.25
   shared_preferences: ^2.5.6
   intl: ^0.20.3
-  http: ^1.6.0
   file_picker: ^13.6.3
 dev_dependencies:
   flutter_test:

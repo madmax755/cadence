@@ -180,7 +180,8 @@ class Journal extends ChangeNotifier {
   int weeks = 24;
   // The checklist has its own stable order. Hidden entries retain their slots.
   Map<String, bool> _checklist;
-  Journal(this.habits) : _checklist = {for (final h in habits) h.id: true};
+  Journal(this.habits, {Map<String, bool>? checklist})
+    : _checklist = checklist ?? {for (final h in habits) h.id: true};
 
   List<Habit> get checklistOrder {
     final remaining = {for (final h in habits) h.id: h};
@@ -203,7 +204,7 @@ class Journal extends ChangeNotifier {
     _checklist = {for (final h in checklistOrder) h.id: included(h.id)};
   }
 
-  static const bridge = MethodChannel('app.cadence/widgets');
+  static const bridge = MethodChannel('com.maxkendall.cadence/widgets');
   static bool get android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   static bool get ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
@@ -213,7 +214,7 @@ class Journal extends ChangeNotifier {
   Habit? get focus =>
       habits.where((h) => h.id == featured).firstOrNull ?? habits.firstOrNull;
 
-  String encode() => jsonEncode({
+  Map<String, dynamic> get data => {
     'habits': habits,
     'archived': archived,
     'checklist': [
@@ -223,8 +224,9 @@ class Journal extends ChangeNotifier {
     'list': list,
     'weeks': weeks,
     'haptics': haptics,
-    'palette': palette,
-  });
+  };
+
+  String encode() => jsonEncode({...data, 'palette': palette});
   void restore(String raw) {
     final json = jsonDecode(raw);
     habits = [for (final m in json['habits']) Habit.parse(m)];
@@ -241,11 +243,13 @@ class Journal extends ChangeNotifier {
   }
 
   Future<void> load({bool first = false}) async {
-    await _writing;
+    final pending = _writing;
+    await pending;
     if (saveError) return;
     final raw = native
         ? await bridge.invokeMethod<String>('read')
         : await SharedPreferencesAsync().getString(storageKey);
+    if (pending != _writing) return;
     if (raw != null) {
       if (!first && native) {
         // Only check-ins can be edited outside the app. Preserve references
@@ -278,11 +282,7 @@ class Journal extends ChangeNotifier {
     final raw = encode();
     _writing = _writing.then((_) async {
       try {
-        if (native) {
-          await bridge.invokeMethod('write', raw);
-        } else {
-          await SharedPreferencesAsync().setString(storageKey, raw);
-        }
+        await _persist(raw);
         if (saveError) {
           saveError = false;
           notifyListeners();
@@ -294,6 +294,30 @@ class Journal extends ChangeNotifier {
     });
     notifyListeners();
     return _writing;
+  }
+
+  Future<bool> replaceWith(Journal replacement) {
+    final raw = replacement.encode();
+    final operation = _writing.then((_) async {
+      try {
+        await _persist(raw);
+      } catch (_) {
+        return false;
+      }
+      saveError = false;
+      restore(raw);
+      return true;
+    });
+    _writing = operation;
+    return operation;
+  }
+
+  Future<void> _persist(String raw) async {
+    if (native) {
+      await bridge.invokeMethod('write', raw);
+    } else {
+      await SharedPreferencesAsync().setString(storageKey, raw);
+    }
   }
 
   void check(Habit h, DateTime d) {

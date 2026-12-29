@@ -1,4 +1,4 @@
-package app.cadence.cadence
+package com.maxkendall.cadence
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -23,7 +23,7 @@ class GridWidget : JournalWidgets()
 
 open class JournalWidgets : AppWidgetProvider() {
     companion object {
-        internal const val TOGGLE = "app.cadence.TOGGLE"
+        internal const val TOGGLE = "com.maxkendall.cadence.TOGGLE"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         private fun prefs(c: Context) = c.getSharedPreferences("cadence", Context.MODE_PRIVATE)
         fun read(c: Context): String? = prefs(c).getString("journal", null)

@@ -1,12 +1,8 @@
-import 'dart:convert';
-
 import 'package:cadence/main.dart';
+import 'package:cadence/reviews.dart';
 import 'package:cadence/style.dart';
-import 'package:cadence/coach.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 
 void main() {
   final monday = DateTime.utc(2024, 2, 26);
@@ -48,44 +44,21 @@ void main() {
     expect(b.encode(), a.encode());
     expect(localReport(b, monday, prompts[2]), contains('Drink water'));
   });
-  test(
-    'AI is opt-in, sends only 28 days of status, and handles errors',
-    () async {
-      var requests = 0;
-      final s = CoachSession(
-        client: MockClient((request) async {
-          requests++;
-          if (requests == 2) return http.Response('denied', 401);
-          expect(request.headers['Authorization'], 'Bearer test-only');
-          final payload = jsonDecode(request.body);
-          final data = jsonDecode(payload['messages'][1]['content']);
-          expect(data['history'][0]['last28DaysOldestFirst'], hasLength(28));
-          expect(data['history'][0].containsKey('log'), isFalse);
-          expect(data['question'], 'What next?');
-          return http.Response(
-            '{"choices":[{"message":{"content":"Try a walk."}}]}',
-            200,
-          );
-        }),
-      );
-      final journal = Journal(examples(today()));
-      await s.ask(prompts.first, journal);
-      expect(requests, 0);
-      s.configure(
-        'https://example.invalid/v1/chat/completions',
-        'example',
-        'test-only',
-      );
-      await s.ask('What next?', journal);
-      expect(s.answer, 'Try a walk.');
-      expect(journal.encode(), isNot(contains('test-only')));
-      await s.ask('Again', journal);
-      expect(s.error, contains('401'));
-      s.clear();
-      expect(s.token, isEmpty);
-      s.dispose();
-    },
-  );
+  test('Reviews use local check-ins and exclude archived habits', () {
+    final active = Habit(
+      id: 'walk',
+      name: 'Walk',
+      icon: 0,
+      color: 0,
+      days: allDays,
+      start: shift(monday, -6),
+    )..toggle(monday);
+    final journal = Journal([active])..archived = examples(monday);
+
+    expect(localReport(journal, monday, prompts.first), contains('1 of 7'));
+    expect(localReport(journal, monday, prompts.last), contains('Walk'));
+    expect(localReport(journal, monday, prompts[1]), contains('Nothing left'));
+  });
   testWidgets('Widget updates on resume keep the active habit instance', (
     tester,
   ) async {
@@ -148,11 +121,9 @@ void main() {
       await tap(find.byTooltip('Move Morning run up'));
       await tap(find.text('Done'));
       expect(store.habits.first.name, 'Morning run');
-      await tap(find.text('AI Coach'));
+      await tap(find.text('Reviews'));
       await tap(find.text('Review my week'));
       expect(find.textContaining('seven days'), findsOneWidget);
-      await tap(find.text('Connect AI'));
-      await tap(find.byTooltip('Close'));
       await tap(find.text('Habits'));
       await tap(find.byTooltip('Settings'));
       await tap(find.text('Remove example habits'));

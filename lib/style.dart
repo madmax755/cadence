@@ -175,10 +175,12 @@ class Sheet extends StatelessWidget {
   final Widget child;
   final double width;
   final Widget? leading;
+  final bool canClose;
   const Sheet(
     this.title,
     this.child, {
     this.leading,
+    this.canClose = true,
     super.key,
     this.width = 460,
   });
@@ -205,11 +207,12 @@ class Sheet extends StatelessWidget {
                   Expanded(
                     child: Text(title, style: type(22, weight: bold)),
                   ),
-                  actionIcon(
-                    LucideIcons.x,
-                    'Close',
-                    () => Navigator.pop(context),
-                  ),
+                  if (canClose)
+                    actionIcon(
+                      LucideIcons.x,
+                      'Close',
+                      () => Navigator.pop(context),
+                    ),
                 ],
               ),
               gap(20),

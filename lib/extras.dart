@@ -1,3 +1,4 @@
+import 'backup_sheet.dart';
 import 'checklist.dart';
 import 'import_sheet.dart';
 import 'style.dart';
@@ -68,17 +69,28 @@ class Settings extends StatelessWidget {
           Text('Local storage', style: type(16, weight: semi)),
           gap(7),
           Text(
-            'Your habits stay on this device. The coach only sends data when you use a connected API.',
+            'Back up your habits, check-ins and settings to a JSON file.',
             style: type(14, color: muted, height: 1.5),
           ),
           gap(16),
-          button('Import from HabitKit', () async {
-            if (await modal<bool>(context, ImportSheet(store)) == true &&
-                context.mounted) {
-              toast(context, 'HabitKit history imported.');
-              Navigator.pop(context);
-            }
-          }, icon: LucideIcons.fileUp),
+          button(
+            'Back up and restore',
+            () => modal(context, BackupSheet(store)),
+            icon: LucideIcons.download,
+          ),
+          gap(10),
+          button(
+            'Import from HabitKit',
+            () async {
+              if (await modal<bool>(context, ImportSheet(store)) == true &&
+                  context.mounted) {
+                toast(context, 'HabitKit history imported.');
+                Navigator.pop(context);
+              }
+            },
+            primary: false,
+            icon: LucideIcons.fileUp,
+          ),
           if (store.archived.isNotEmpty) ...[
             gap(10),
             button(

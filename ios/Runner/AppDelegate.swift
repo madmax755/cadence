@@ -14,8 +14,8 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let messenger = engineBridge.applicationRegistrar.messenger()
-    let bridge = FlutterMethodChannel(name: "app.cadence/widgets", binaryMessenger: messenger)
-    let defaults = UserDefaults(suiteName: "group.app.cadence.cadence") ?? .standard
+    let bridge = FlutterMethodChannel(name: "com.maxkendall.cadence/widgets", binaryMessenger: messenger)
+    let defaults = UserDefaults(suiteName: "group.com.maxkendall.cadence") ?? .standard
     bridge.setMethodCallHandler { call, result in
       switch call.method {
       case "read":
