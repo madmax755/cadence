@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoDatePicker, CupertinoDatePickerMode, showCupertinoModalPopup;
+
 import 'style.dart';
 
 class Editor extends StatefulWidget {
@@ -15,6 +18,13 @@ class _EditorState extends State<Editor> {
     ...?widget.habit?.days,
     if (widget.habit == null) ...allDays,
   };
+  late bool reminderEnabled = widget.habit?.reminderEnabled ?? false;
+  late TimeOfDay reminderTime = TimeOfDay(
+    hour: widget.habit?.reminderHour ?? 9,
+    minute: widget.habit?.reminderMinute ?? 0,
+  );
+  bool requestingPermission = false;
+  String? reminderError;
   String? error;
   @override
   void dispose() {
@@ -22,7 +32,91 @@ class _EditorState extends State<Editor> {
     super.dispose();
   }
 
+  Future<void> toggleReminder(bool enabled) async {
+    if (!enabled) {
+      setState(() => reminderEnabled = false);
+      return;
+    }
+    setState(() {
+      requestingPermission = true;
+      reminderError = null;
+    });
+    var granted = false;
+    String? message;
+    try {
+      granted = await widget.store.reminderScheduler!.requestPermission();
+      if (!granted) {
+        message = 'Allow Cadence notifications in device settings to enable reminders.';
+      }
+    } catch (_) {
+      message = 'Could not request notification permission. Try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      requestingPermission = false;
+      reminderEnabled = granted;
+      reminderError = message;
+    });
+  }
+
+  Future<void> pickReminderTime() async {
+    final selected = Journal.ios
+        ? await showCupertinoModalPopup<TimeOfDay>(
+            context: context,
+            builder: (context) {
+              var selection = reminderTime;
+              return ColoredBox(
+                color: panel,
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, selection),
+                            child: const Text('Done'),
+                          ),
+                        ],
+                      ),
+                      SizedBox(
+                        height: 216,
+                        child: CupertinoDatePicker(
+                          mode: CupertinoDatePickerMode.time,
+                          initialDateTime: DateTime(
+                            2000,
+                            1,
+                            1,
+                            selection.hour,
+                            selection.minute,
+                          ),
+                          use24hFormat: MediaQuery.alwaysUse24HourFormatOf(
+                            context,
+                          ),
+                          onDateTimeChanged: (date) =>
+                              selection = TimeOfDay.fromDateTime(date),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          )
+        : await showTimePicker(context: context, initialTime: reminderTime);
+    if (mounted && selected != null) {
+      setState(() => reminderTime = selected);
+    }
+  }
+
   void submit() {
+    if (requestingPermission) return;
     if (name.text.trim().isEmpty) {
       setState(() => error = 'Give your habit a name.');
       return;
@@ -44,6 +138,9 @@ class _EditorState extends State<Editor> {
           color: color,
           days: days,
           start: today(),
+          reminderEnabled: reminderEnabled,
+          reminderHour: reminderTime.hour,
+          reminderMinute: reminderTime.minute,
         ),
       );
     } else {
@@ -52,6 +149,9 @@ class _EditorState extends State<Editor> {
         ..icon = icon
         ..color = color
         ..days = days
+        ..reminderEnabled = reminderEnabled
+        ..reminderHour = reminderTime.hour
+        ..reminderMinute = reminderTime.minute
         ..sample = false;
     }
     widget.store.save();
@@ -172,6 +272,29 @@ class _EditorState extends State<Editor> {
                 ),
             ],
           ),
+          if (widget.store.reminderScheduler != null) ...[
+            gap(16),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Daily reminder'),
+              value: reminderEnabled,
+              onChanged: requestingPermission ? null : toggleReminder,
+            ),
+            if (reminderEnabled)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: pickReminderTime,
+                  icon: const Icon(LucideIcons.clock, size: 18),
+                  label: Text('Reminder time: ${reminderTime.format(context)}'),
+                ),
+              ),
+            if (reminderError != null)
+              Text(
+                reminderError!,
+                style: type(14, color: const Color(0xffff948b)),
+              ),
+          ],
           if (error != null) ...[
             gap(12),
             Text(error!, style: type(14, color: const Color(0xffff948b))),
@@ -336,6 +459,12 @@ class _DetailsState extends State<Details> {
                   ),
                 ),
                 gap(10),
+                actionIcon(LucideIcons.archive, 'Archive habit', () {
+                  widget.store.habits.remove(h);
+                  widget.store.archived.add(h);
+                  widget.store.save();
+                  Navigator.pop(context);
+                }, side: 44),
                 actionIcon(
                   LucideIcons.trash2,
                   'Delete habit',

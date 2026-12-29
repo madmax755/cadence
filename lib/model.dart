@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'reminders.dart';
+
 // Local calendar days, encoded as UTC midnights so a day is always 24 hours.
 DateTime dayOf(DateTime date) => DateTime.utc(date.year, date.month, date.day);
 DateTime today() => dayOf(DateTime.now());
@@ -23,6 +25,9 @@ class Habit {
   final String? description;
   final int? weeklyGoal;
   final int dailyGoal;
+  bool reminderEnabled;
+  int reminderHour;
+  int reminderMinute;
   // A source snapshot preserves repeated and zero counts. Keeping it separate
   // from the editable log also lets a re-import respect local corrections.
   final Map<String, int> importedCounts;
@@ -44,6 +49,9 @@ class Habit {
     this.description,
     this.dailyGoal = 1,
     this.weeklyGoal,
+    this.reminderEnabled = false,
+    this.reminderHour = 9,
+    this.reminderMinute = 0,
     Map<String, int>? importedCounts,
   }) : log = log ?? {},
        importedCounts = importedCounts ?? {};
@@ -98,6 +106,9 @@ class Habit {
     'start': keyOf(start),
     'log': log.toList(),
     'sample': sample,
+    'reminderEnabled': reminderEnabled,
+    'reminderHour': reminderHour,
+    'reminderMinute': reminderMinute,
     if (description != null) 'description': description,
     if (dailyGoal != 1) 'dailyGoal': dailyGoal,
     if (weeklyGoal != null) 'weeklyGoal': weeklyGoal,
@@ -115,6 +126,9 @@ class Habit {
     description: map['description'],
     weeklyGoal: map['weeklyGoal'],
     dailyGoal: map['dailyGoal'] ?? 1,
+    reminderEnabled: map['reminderEnabled'] ?? false,
+    reminderHour: map['reminderHour'] ?? 9,
+    reminderMinute: map['reminderMinute'] ?? 0,
     importedCounts: Map<String, int>.from(map['importedCounts'] ?? {}),
   );
 }
@@ -177,10 +191,13 @@ class Journal extends ChangeNotifier {
   String? featured;
   bool haptics = true;
   bool saveError = false;
+  final ReminderScheduler? reminderScheduler;
+  ReminderStatus reminderStatus = ReminderStatus.ready;
+  Set<HabitReminder>? _syncedReminders;
   int weeks = 24;
   // The checklist has its own stable order. Hidden entries retain their slots.
   Map<String, bool> _checklist;
-  Journal(this.habits, {Map<String, bool>? checklist})
+  Journal(this.habits, {Map<String, bool>? checklist, this.reminderScheduler})
     : _checklist = checklist ?? {for (final h in habits) h.id: true};
 
   List<Habit> get checklistOrder {
@@ -273,13 +290,68 @@ class Journal extends ChangeNotifier {
     } else if (first) {
       habits = examples(today());
       await save();
+      return;
     }
+    await refreshReminders();
+  }
+
+  Set<HabitReminder> get _reminders => {
+    for (final h in habits)
+      if (h.reminderEnabled)
+        for (final day in <int?>[
+          if (setEquals(h.days, allDays)) null else ...h.days,
+        ])
+          (
+            habitId: h.id,
+            name: h.name,
+            hour: h.reminderHour,
+            minute: h.reminderMinute,
+            weekday: day,
+          ),
+  };
+
+  Future<void> refreshReminders() {
+    if (reminderScheduler == null) return Future.value();
+    final reminders = _reminders;
+    _writing = _writing.then((_) async {
+      if (!saveError) await _syncReminders(reminders, force: true);
+    });
+    return _writing;
+  }
+
+  Future<void> _syncReminders(
+    Set<HabitReminder> reminders, {
+    bool force = false,
+  }) async {
+    final scheduler = reminderScheduler;
+    if (scheduler == null ||
+        (!force && setEquals(reminders, _syncedReminders))) {
+      return;
+    }
+    final ReminderStatus status;
+    try {
+      status = await scheduler.sync(reminders);
+      _syncedReminders = reminders;
+    } catch (error) {
+      debugPrint('Could not schedule Cadence reminders: ${error.runtimeType}');
+      _syncedReminders = null;
+      _setReminderStatus(ReminderStatus.failed);
+      return;
+    }
+    _setReminderStatus(status);
+  }
+
+  void _setReminderStatus(ReminderStatus status) {
+    if (reminderStatus == status) return;
+    reminderStatus = status;
+    notifyListeners();
   }
 
   Future<void> _writing = Future.value();
   Future<void> save() {
     _syncChecklist();
     final raw = encode();
+    final reminders = _reminders;
     _writing = _writing.then((_) async {
       try {
         await _persist(raw);
@@ -290,7 +362,9 @@ class Journal extends ChangeNotifier {
       } catch (e) {
         saveError = true;
         notifyListeners();
+        return;
       }
+      await _syncReminders(reminders);
     });
     notifyListeners();
     return _writing;
@@ -306,6 +380,7 @@ class Journal extends ChangeNotifier {
       }
       saveError = false;
       restore(raw);
+      await _syncReminders(_reminders);
       return true;
     });
     _writing = operation;
