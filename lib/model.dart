@@ -178,7 +178,31 @@ class Journal extends ChangeNotifier {
   bool haptics = true;
   bool saveError = false;
   int weeks = 24;
-  Journal(this.habits);
+  // The checklist has its own stable order. Hidden entries retain their slots.
+  Map<String, bool> _checklist;
+  Journal(this.habits) : _checklist = {for (final h in habits) h.id: true};
+
+  List<Habit> get checklistOrder {
+    final remaining = {for (final h in habits) h.id: h};
+    return [
+      for (final id in _checklist.keys) ?remaining.remove(id),
+      ...remaining.values,
+    ];
+  }
+
+  bool included(String id) => _checklist[id] ?? true;
+  List<Habit> get checklist =>
+      checklistOrder.where((h) => included(h.id)).toList();
+
+  Future<void> configureChecklist(List<Habit> order, Set<String> hidden) {
+    _checklist = {for (final h in order) h.id: !hidden.contains(h.id)};
+    return save();
+  }
+
+  void _syncChecklist() {
+    _checklist = {for (final h in checklistOrder) h.id: included(h.id)};
+  }
+
   static const bridge = MethodChannel('app.cadence/widgets');
   static bool get android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -192,6 +216,9 @@ class Journal extends ChangeNotifier {
   String encode() => jsonEncode({
     'habits': habits,
     'archived': archived,
+    'checklist': [
+      for (final h in checklistOrder) {'id': h.id, 'included': included(h.id)},
+    ],
     'featured': focus?.id,
     'list': list,
     'weeks': weeks,
@@ -202,6 +229,10 @@ class Journal extends ChangeNotifier {
     final json = jsonDecode(raw);
     habits = [for (final m in json['habits']) Habit.parse(m)];
     archived = [for (final m in json['archived'] ?? []) Habit.parse(m)];
+    _checklist = {
+      for (final row in json['checklist'] ?? []) row['id']: row['included'],
+    };
+    _syncChecklist();
     list = json['list'] ?? false;
     weeks = json['weeks'] ?? 24;
     featured = json['featured'];
@@ -243,6 +274,7 @@ class Journal extends ChangeNotifier {
 
   Future<void> _writing = Future.value();
   Future<void> save() {
+    _syncChecklist();
     final raw = encode();
     _writing = _writing.then((_) async {
       try {

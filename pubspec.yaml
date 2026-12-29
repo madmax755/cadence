@@ -1,7 +1,7 @@
 name: cadence
 description: A local-first habit journal with home screen widgets and an optional coach.
 publish_to: none
-version: 1.1.0+2
+version: 1.2.0+3
 environment:
   sdk: ^3.14.4
 dependencies:

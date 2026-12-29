@@ -47,6 +47,16 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/grid_widget"/>
         </receiver>
+        <receiver android:name=".ChecklistWidget" android:label="Cadence · Checklist" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/checklist_widget"/>
+        </receiver>
+        <service android:name=".ChecklistService" android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

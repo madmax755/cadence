@@ -16,7 +16,18 @@ struct Habit: Decodable, Identifiable {
     let color: Int
 }
 
+struct ChecklistItem: Decodable {
+    let id: String
+    let included: Bool
+}
+
 struct Journal: Decodable {
+    let checklist: [ChecklistItem]?
+    var selected: [Habit] {
+        guard let checklist else { return habits }
+        let byID = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, $0) })
+        return checklist.compactMap { $0.included ? byID[$0.id] : nil }
+    }
     let habits: [Habit]
     let palette: [Int]
     let featured: String?
@@ -58,6 +69,7 @@ struct ToggleHabit: AppIntent {
 struct Entry: TimelineEntry {
     let date: Date
     let journal: Journal?
+    let page = shared.integer(forKey: "checklistPage")
     var weekday: Int { (calendar.component(.weekday, from: date) + 5) % 7 + 1 }
 }
 
@@ -141,9 +153,94 @@ struct CadenceWidget: Widget {
     }
 }
 
+struct ShowChecklistPage: AppIntent {
+    static var title: LocalizedStringResource = "Show checklist page"
+    @Parameter(title: "Page") var page: Int
+    init() {}
+    init(_ page: Int) { self.page = page }
+
+    func perform() async throws -> some IntentResult {
+        shared.set(page, forKey: "checklistPage")
+        WidgetCenter.shared.reloadTimelines(ofKind: "CadenceChecklist")
+        return .result()
+    }
+}
+
+struct ChecklistView: View {
+    let entry: Entry
+
+    @ViewBuilder func list(_ journal: Journal) -> some View {
+        let rows = journal.selected
+        let today = key(entry.date)
+        let pages = max(1, (rows.count + 5) / 6)
+        let page = min(max(0, entry.page), pages - 1)
+        HStack {
+            Text("Checklist").font(.headline)
+            Spacer()
+            Text("\(rows.filter { $0.log.contains(today) }.count) / \(rows.count)")
+                .font(.subheadline.bold()).foregroundStyle(Color(red: 0.74, green: 0.62, blue: 1))
+        }
+        if rows.isEmpty { Text("Choose habits in Cadence").font(.subheadline) }
+        ForEach(Array(rows.dropFirst(6 * page).prefix(6))) { habit in
+            let checked = habit.log.contains(today)
+            Button(intent: ToggleHabit(habit.id)) {
+                HStack(spacing: 12) {
+                    RoundedRectangle(cornerRadius: 3).fill(journal.tint(habit)).frame(width: 9, height: 9)
+                    Text(habit.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Image(systemName: checked ? "checkmark.square.fill" : "square")
+                        .font(.title2).foregroundStyle(journal.tint(habit))
+                }
+                .frame(maxHeight: 42)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(checked ? "Undo \(habit.name)" : "Check in \(habit.name)")
+            .buttonStyle(.plain)
+        }
+        if pages > 1 {
+            HStack {
+                Button(intent: ShowChecklistPage((page + pages - 1) % pages)) {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 30)
+                }.accessibilityLabel("Previous page")
+                Spacer()
+                Text("\(page + 1) of \(pages)").font(.caption)
+                Spacer()
+                Button(intent: ShowChecklistPage((page + 1) % pages)) {
+                    Image(systemName: "chevron.right").frame(width: 44, height: 30)
+                }.accessibilityLabel("Next page")
+            }.buttonStyle(.plain)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let journal = entry.journal, !journal.habits.isEmpty {
+                list(journal)
+            } else {
+                Text("Open Cadence to start")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .foregroundStyle(.white)
+        .containerBackground(Color(red: 0.1, green: 0.1, blue: 0.13), for: .widget)
+    }
+}
+
+struct ChecklistWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "CadenceChecklist", provider: Provider()) { entry in
+            ChecklistView(entry: entry)
+        }
+        .configurationDisplayName("Habit checklist")
+        .description("Check off your habits in the order you choose in Cadence.")
+        .supportedFamilies([.systemLarge])
+    }
+}
+
 @main
 struct CadenceWidgets: WidgetBundle {
     var body: some Widget {
+        ChecklistWidget()
         CadenceWidget(grid: false)
         CadenceWidget(grid: true)
     }

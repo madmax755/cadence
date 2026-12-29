@@ -1,0 +1,21 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:orientation="vertical"
+    android:paddingLeft="16dp" android:paddingRight="16dp"
+    android:paddingTop="8dp" android:paddingBottom="8dp">
+    <LinearLayout android:id="@+id/list_header" android:layout_width="match_parent"
+        android:layout_height="36dp" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:text="Checklist" android:textColor="#F7F6FB" android:textStyle="bold"
+            android:textSize="17sp" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/list_score" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textColor="#BC9FFF" android:textSize="15sp"
+            android:textStyle="bold"/>
+    </LinearLayout>
+    <ListView android:id="@+id/checklist_rows" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:divider="@null"
+        android:scrollbars="vertical" android:scrollbarStyle="outsideOverlay"/>
+    <TextView android:id="@+id/list_empty" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:textColor="#B5B4C4" android:gravity="center"
+        android:text="Choose habits in Cadence" android:textSize="14sp"/>
+</LinearLayout>

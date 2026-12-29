@@ -1,3 +1,4 @@
+import 'checklist.dart';
 import 'import_sheet.dart';
 import 'style.dart';
 import 'dashboard.dart';
@@ -340,8 +341,8 @@ class WidgetStudio extends StatelessWidget {
   final Journal store;
   final DateTime now;
   const WidgetStudio(this.store, this.now, {super.key});
-  Future<void> pin(BuildContext context, bool single) async {
-    final ok = await Journal.bridge.invokeMethod<bool>('pin', single);
+  Future<void> pin(BuildContext context, String kind) async {
+    final ok = await Journal.bridge.invokeMethod<bool>('pin', kind);
     if (ok != true && context.mounted) {
       toast(
         context,
@@ -368,6 +369,8 @@ class WidgetStudio extends StatelessWidget {
           style: type(15, color: muted, height: 1.5),
         ),
         gap(22),
+        ChecklistCard(store, now, onPin: () => pin(context, 'checklist')),
+        gap(18),
         LayoutBuilder(
           builder: (c, b) {
             final width = b.maxWidth < 760 ? b.maxWidth : (b.maxWidth - 20) / 2;
@@ -544,7 +547,7 @@ class WidgetStudio extends StatelessWidget {
                           gap(16),
                           button(
                             'Add to home screen',
-                            () => pin(context, single),
+                            () => pin(context, single ? 'grid' : 'today'),
                             icon: LucideIcons.plus,
                           ),
                         ],

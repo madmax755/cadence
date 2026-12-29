@@ -38,13 +38,17 @@ Cadence tracks a single check-in per habit per day. The calendar shows imported 
 
 ## Home screen widgets
 
+**Habit checklist** has a row for every active habit, including rest days. The checkbox on the right shows whether you checked in today. Tap anywhere on the row to toggle it. The total counts only the selected habits. Android supports vertical scrolling and resizing. The large iOS widget has page arrows when more than six habits are selected.
+
+To customize it, open **Widgets → Habit checklist → Choose habits & order**. Tick the habits to include, drag the handles, then tap **Save checklist**. The widget and preview share the same order across all copies, independent of the dashboard and Today widget. New habits appear at the end. Archived habits stay hidden.
+
 **Today** shows the first three scheduled habits and the total for the day. Tap a habit to toggle it. Change the order from **Widgets → Reorder habits**. This also updates the dashboard order.
 
 **Habit grid** shows 18 weeks of history for one habit. Choose that habit in **Widgets**. All copies use the same selection. Tap the check-in control to update the grid. The in-app previews also make real check-ins.
 
 ### Android
 
-Build with `flutter build apk --release`. Open Cadence once, then use **Widgets → Add to home screen**. If your launcher does not support pinning, long-press the home screen and find Cadence in the widget picker. The app and both providers share private Android preferences. Widget changes are read on resume.
+Build with `flutter build apk --release`. Open Cadence once, then use **Widgets → Add to home screen**. If your launcher does not support pinning, long-press the home screen and find Cadence in the widget picker. The app and all three providers share private Android preferences. Widget changes are read on resume.
 
 The project uses debug signing for local testing. Configure your own release signing and a unique application ID before publishing.
 
@@ -55,7 +59,7 @@ The app targets iOS 15 and later. The interactive WidgetKit extension uses App I
 1. On a Mac, run `flutter pub get` and open `ios/Runner.xcworkspace` with Xcode.
 2. Choose your signing team for Runner and CadenceWidgets. Use unique bundle identifiers with the widget identifier prefixed by the app identifier.
 3. Register a shared App Group and enable it for both targets. Replace `group.app.cadence.cadence` consistently in `Runner/Runner.entitlements`, `Runner/AppDelegate.swift` and `CadenceWidgets/CadenceWidgets.swift` under `ios`. Both targets reference the same entitlements file.
-4. Build Runner, open it once and add Cadence through the Home Screen widget gallery. Check that a widget tap updates the app and that a change in the app updates both widgets.
+4. Build Runner, open it once and add Cadence through the Home Screen widget gallery. Check that a widget tap updates the app and that a change in the app updates all three widgets.
 
 The web build provides interactive previews. Native widgets require the installed mobile app. Operating systems control background refresh timing.
 

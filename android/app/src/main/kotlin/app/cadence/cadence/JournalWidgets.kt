@@ -23,7 +23,7 @@ class GridWidget : JournalWidgets()
 
 open class JournalWidgets : AppWidgetProvider() {
     companion object {
-        private const val TOGGLE = "app.cadence.TOGGLE"
+        internal const val TOGGLE = "app.cadence.TOGGLE"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         private fun prefs(c: Context) = c.getSharedPreferences("cadence", Context.MODE_PRIVATE)
         fun read(c: Context): String? = prefs(c).getString("journal", null)
@@ -31,12 +31,12 @@ open class JournalWidgets : AppWidgetProvider() {
         fun write(c: Context, value: String) {
             prefs(c).edit().putString("journal", value).apply()
             val manager = AppWidgetManager.getInstance(c)
-            for (type in listOf(TodayWidget::class.java, GridWidget::class.java)) {
+            for (type in listOf(TodayWidget::class.java, GridWidget::class.java, ChecklistWidget::class.java)) {
                 val ids = manager.getAppWidgetIds(ComponentName(c, type))
-                if (ids.isNotEmpty()) render(c, manager, ids, type == GridWidget::class.java)
+                if (ids.isNotEmpty()) render(c, manager, ids, type)
             }
         }
-        private fun date(day: Calendar = Calendar.getInstance()) =
+        internal fun date(day: Calendar = Calendar.getInstance()) =
             SimpleDateFormat("yyyy-MM-dd", Locale.US).format(day.time)
 
         private fun JSONArray.items() = (0 until length()).map { getJSONObject(it) }
@@ -50,7 +50,12 @@ open class JournalWidgets : AppWidgetProvider() {
             return PendingIntent.getBroadcast(c, 0, intent, FLAGS)
         }
 
-        private fun render(c: Context, manager: AppWidgetManager, ids: IntArray, single: Boolean) {
+        private fun render(c: Context, manager: AppWidgetManager, ids: IntArray, type: Class<*>) {
+            if (type == ChecklistWidget::class.java) {
+                ChecklistWidget.update(c, manager, ids)
+                return
+            }
+            val single = type == GridWidget::class.java
             val root = JSONObject(read(c) ?: "{}")
             val all = root.optJSONArray("habits")?.items().orEmpty()
             val today = date()
@@ -107,14 +112,17 @@ open class JournalWidgets : AppWidgetProvider() {
         }
     }
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        render(context, manager, ids, this is GridWidget)
+        render(context, manager, ids, javaClass)
     }
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             TOGGLE -> {
                 val root = JSONObject(read(context) ?: return)
+                val id = if (this is ChecklistWidget) {
+                    intent.getStringExtra("habitId") ?: return
+                } else intent.data?.lastPathSegment ?: return
                 val habit = root.getJSONArray("habits").items().find {
-                    it.getString("id") == intent.data?.lastPathSegment
+                    it.getString("id") == id
                 } ?: return
                 val log = habit.dates().toMutableSet()
                 val now = date()

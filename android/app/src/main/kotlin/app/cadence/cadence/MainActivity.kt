@@ -20,7 +20,11 @@ class MainActivity : FlutterActivity() {
                     }
                     "pin" -> {
                         val manager = AppWidgetManager.getInstance(this)
-                        val type = if (call.arguments == true) GridWidget::class.java else TodayWidget::class.java
+                        val type = when (call.arguments) {
+                            "checklist" -> ChecklistWidget::class.java
+                            "grid" -> GridWidget::class.java
+                            else -> TodayWidget::class.java
+                        }
                         result.success(Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported &&
                             manager.requestPinAppWidget(ComponentName(this, type), null, null))
                     }

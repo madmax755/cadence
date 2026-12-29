@@ -46,6 +46,16 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile('${tab.split(" ").first.toLowerCase()}.png'),
       );
+      if (tab == 'Widgets') {
+        await tester.tap(find.text('Choose habits & order'));
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('checklist-settings.png'),
+        );
+        await tester.tap(find.byTooltip('Cancel'));
+        await tester.pumpAndSettle();
+      }
     }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
