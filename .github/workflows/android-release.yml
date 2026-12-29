@@ -22,8 +22,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: ./.github/actions/flutter
-      - name: Install Android SDK components
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
       - name: Read release version
         id: version
         env:
@@ -101,7 +99,22 @@ jobs:
         run: |
           set -euo pipefail
           export LC_ALL=C
-          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$sdk_root" ]]; then
+            echo "::error::Set ANDROID_HOME or ANDROID_SDK_ROOT to locate Android build-tools."
+            exit 1
+          fi
+          build_tools="$(
+            for candidate in "$sdk_root"/build-tools/*; do
+              if [[ -x "$candidate/apksigner" && -x "$candidate/aapt" ]]; then
+                printf '%s\n' "$candidate"
+              fi
+            done | sort -V | tail -n 1
+          )"
+          if [[ -z "$build_tools" ]]; then
+            echo "::error::No Android build-tools directory contains executable apksigner and aapt."
+            exit 1
+          fi
           keystore=android/app/upload-keystore.jks
           apk=build/android-release/cadence.apk
           aab=build/android-release/cadence.aab
