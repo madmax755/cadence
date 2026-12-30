@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0d0b14">
-    <title>Cadence: Habit Heatmap Tracker</title>
+    <title>Cadence: Free Habit Tracker with Widgets &amp; HabitKit Import</title>
     <meta
       name="description"
-      content="Cadence is a free habit tracker for Android and iPhone with colorful heatmaps, rest-day streaks, interactive widgets, and HabitKit import."
+      content="Download Cadence, a free Android habit tracker with interactive home screen widgets, offline heatmaps, flexible streaks, and HabitKit import."
     >
     <link rel="canonical" href="https://cadence.maxkendall.com/">
     <link rel="icon" href="/favicon.ico" sizes="any">
@@ -15,10 +15,13 @@
     <link rel="stylesheet" href="/styles.css">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Cadence">
-    <meta property="og:title" content="Cadence: Habit Heatmap Tracker">
+    <meta
+      property="og:title"
+      content="Cadence: Free Habit Tracker with Widgets &amp; HabitKit Import"
+    >
     <meta
       property="og:description"
-      content="Build habits. See them stick. Free habit heatmaps, streaks, and home screen widgets for Android and iPhone."
+      content="Download Cadence, a free Android habit tracker with interactive home screen widgets, offline heatmaps, flexible streaks, and HabitKit import."
     >
     <meta property="og:url" content="https://cadence.maxkendall.com/">
     <meta property="og:image" content="https://cadence.maxkendall.com/og.png">
@@ -30,10 +33,13 @@
       content="Cadence’s habit heatmaps over a pixel-art landscape at dusk, with the headline Build habits. See them stick."
     >
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Cadence: Habit Heatmap Tracker">
+    <meta
+      name="twitter:title"
+      content="Cadence: Free Habit Tracker with Widgets &amp; HabitKit Import"
+    >
     <meta
       name="twitter:description"
-      content="Free habit heatmaps, streaks, and home screen widgets for Android and iPhone."
+      content="Download Cadence, a free Android habit tracker with interactive home screen widgets, offline heatmaps, flexible streaks, and HabitKit import."
     >
     <meta
       name="twitter:image"
@@ -57,9 +63,10 @@
           {
             "@type": "MobileApplication",
             "@id": "https://cadence.maxkendall.com/#app",
-            "name": "Cadence: Habit Heatmap Tracker",
+            "name": "Cadence",
             "url": "https://cadence.maxkendall.com/",
-            "description": "A free, offline habit tracker with heatmaps, interactive home screen widgets, and HabitKit import. Coming soon to Google Play and the App Store.",
+            "description": "A free, offline habit tracker with heatmaps, interactive home screen widgets, and HabitKit import. The Android APK is available on GitHub Releases.",
+            "downloadUrl": "https://github.com/madmax755/cadence/releases/latest/download/cadence.apk",
             "operatingSystem": "Android, iOS",
             "applicationCategory": "LifestyleApplication",
             "image": "https://cadence.maxkendall.com/assets/cadence-icon.png",
@@ -88,7 +95,7 @@
                 "name": "Where can I get Cadence?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Cadence is coming soon to Google Play and the App Store. The source code is available on GitHub."
+                  "text": "Download the free Android APK from GitHub Releases. Cadence has no public listing on Google Play or the App Store."
                 }
               },
               {
@@ -148,15 +155,21 @@
     <main id="main" tabindex="-1">
       <section class="shell hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">Free habit tracker for Android and iPhone</p>
+          <p class="eyebrow">Free habit tracker with widgets</p>
           <h1 id="hero-title">Build habits. <span>See them stick.</span></h1>
           <p class="lede">
             Check in with a tap, see your habit heatmaps fill in, and keep
             streaks on your own schedule. It all works offline.
           </p>
           <div class="hero-actions">
-            <p class="availability">
-              Coming soon to Google Play and the App Store
+            <a
+              class="download-link"
+              href="https://github.com/madmax755/cadence/releases/latest"
+            >
+              Download for Android <span aria-hidden="true">↓</span>
+            </a>
+            <p class="download-note">
+              GitHub Releases has the Android APK and upgrade instructions.
             </p>
             <a class="source-link" href="https://github.com/madmax755/cadence"
               >View source on GitHub <span aria-hidden="true">↗</span></a
@@ -209,6 +222,7 @@
             <p>
               Check off a habit from the dashboard or a widget. Tap again to
               undo it, or use the habit calendar to fix a past day.
+              <a href="/habit-tracker-widgets">See how widgets work</a>.
             </p>
           </article>
           <article class="feature-card">
@@ -227,6 +241,7 @@
             <p>
               Bring your active and archived habits and their check-ins from a
               HabitKit v2 JSON export.
+              <a href="/habitkit-import">Read the HabitKit import guide</a>.
             </p>
           </article>
           <article class="feature-card">
@@ -273,7 +288,8 @@
               </div>
             </dl>
             <p class="fine-print">
-              Available in the Android app and on iPhone with iOS 17 or later.
+              Widgets require the installed app on Android or iPhone (iOS 17 or
+              later). <a href="/habit-tracker-widgets">Set up Cadence widgets</a>.
             </p>
           </div>
           <figure class="showcase-visual widget-visual">
@@ -418,9 +434,7 @@
         </ol>
         <p class="fine-print">
           Inverse habits cannot be imported.
-          <a href="https://github.com/madmax755/cadence#import-from-habitkit"
-            >See what the importer supports <span aria-hidden="true">↗</span></a
-          >
+          <a href="/habitkit-import">See export steps and troubleshooting</a>.
         </p>
       </section>
 
@@ -437,8 +451,10 @@
           <details>
             <summary>Where can I get Cadence?</summary>
             <p>
-              Cadence is coming soon to Google Play and the App Store. The
-              source code is available on GitHub.
+              <a href="https://github.com/madmax755/cadence/releases/latest"
+                >Download the free Android APK from GitHub Releases</a
+              >.
+              Cadence has no public listing on Google Play or the App Store.
             </p>
           </details>
           <details>
@@ -483,6 +499,8 @@
           Cadence
         </a>
         <nav aria-label="Footer">
+          <a href="/habit-tracker-widgets">Widgets</a>
+          <a href="/habitkit-import">HabitKit import</a>
           <a href="/privacy">Privacy</a>
           <a href="https://github.com/madmax755/cadence"
             >GitHub <span aria-hidden="true">↗</span></a
