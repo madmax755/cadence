@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d0b14">
+    <title>How to Import HabitKit History | Cadence</title>
+    <meta
+      name="description"
+      content="Move active and archived habits and check-in history to the free Cadence habit tracker. Export a HabitKit v2 JSON file, preview it, and import it locally."
+    >
+    <link rel="canonical" href="https://cadence.maxkendall.com/habitkit-import">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="stylesheet" href="/styles.css">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Cadence">
+    <meta property="og:title" content="How to Import HabitKit History | Cadence">
+    <meta
+      property="og:description"
+      content="Move active and archived habits and check-in history to the free Cadence habit tracker. Export a HabitKit v2 JSON file, preview it, and import it locally."
+    >
+    <meta property="og:url" content="https://cadence.maxkendall.com/habitkit-import">
+    <meta property="og:image" content="https://cadence.maxkendall.com/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta
+      property="og:image:alt"
+      content="Cadence’s habit heatmaps over a pixel-art landscape at dusk, with the headline Build habits. See them stick."
+    >
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="How to Import HabitKit History | Cadence">
+    <meta
+      name="twitter:description"
+      content="Move active and archived habits and check-in history to the free Cadence habit tracker. Export a HabitKit v2 JSON file, preview it, and import it locally."
+    >
+    <meta
+      name="twitter:image"
+      content="https://cadence.maxkendall.com/og.png"
+    >
+    <meta
+      name="twitter:image:alt"
+      content="Cadence’s habit heatmaps over a pixel-art landscape at dusk, with the headline Build habits. See them stick."
+    >
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://cadence.maxkendall.com/habitkit-import#breadcrumb",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "https://cadence.maxkendall.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "HabitKit import",
+                "item": "https://cadence.maxkendall.com/habitkit-import"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://cadence.maxkendall.com/habitkit-import#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Which HabitKit file can I import into Cadence?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Use the original HabitKit JSON export with formatVersion 2. Cadence reads the file on your device and shows a preview before saving."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I import the same HabitKit export again?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Cadence matches previously imported habits by their HabitKit IDs. New dates and higher completion counts merge without duplicating check-ins. Cadence keeps your local habit edits, archive choices, and corrections to unchanged dates."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I import inverse habits from HabitKit?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Cadence’s importer cannot import inverse habits. If the export contains an inverse habit, the import stops before saving any changes."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="/">
+          <img src="/assets/cadence-icon.png" width="36" height="36" alt="">
+          Cadence
+        </a>
+        <nav aria-label="Main">
+          <a href="/#features">Features</a>
+          <a href="/#switch">Switch</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="shell section">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">HabitKit import</span>
+        </nav>
+        <div class="prose">
+          <h1>Import your HabitKit history</h1>
+          <p class="lede">
+            Move your active and archived habits and their check-ins to Cadence
+            using the original HabitKit v2 JSON export. Cadence previews the
+            import before saving and processes the file on your device.
+          </p>
+          <div class="hero-actions">
+            <a
+              class="download-link"
+              href="https://github.com/madmax755/cadence/releases/latest"
+            >
+              Download for Android <span aria-hidden="true">↓</span>
+            </a>
+            <p class="download-note">Free APK on GitHub Releases.</p>
+          </div>
+
+          <section aria-labelledby="export">
+            <h2 id="export">1. Export your data from HabitKit</h2>
+            <p>
+              In HabitKit, open <strong>Settings → Backup &amp; Restore →
+              Export a copy</strong>. On Android, use the save dialog to pick a
+              folder. On iPhone, use the share sheet to save the export to
+              Files or move it to the device running Cadence.
+            </p>
+            <p>
+              Keep the original <code>.json</code> file from HabitKit.
+              <a href="https://habitkit.app/help/data-backup-and-sync/export-and-import-your-data">HabitKit’s export guide</a>
+              covers the export controls on both platforms.
+            </p>
+          </section>
+
+          <section aria-labelledby="import">
+            <h2 id="import">2. Preview and import in Cadence</h2>
+            <ol>
+              <li>
+                Open <strong>Settings → Import from HabitKit → Choose JSON file</strong>
+                and select your export.
+              </li>
+              <li>
+                Review the active and archived habit counts and the check-in
+                total. Each habit counts once per date with a positive
+                completion count. Clear the option to remove example habits if
+                you want to keep them and their history.
+              </li>
+              <li>
+                Tap <strong>Import habits</strong>. For archived calendars or
+                to restore a habit, open <strong>Settings → Archived habits</strong>.
+              </li>
+            </ol>
+          </section>
+
+          <section aria-labelledby="imported-data">
+            <h2 id="imported-data">What Cadence imports</h2>
+            <ul>
+              <li>
+                Active and archived habits, names, descriptions, current daily
+                and weekly targets, and active habit order.
+              </li>
+              <li>
+                Check-in dates using each record’s time-zone offset, with
+                completion counts preserved in the habit calendar.
+              </li>
+              <li>Colors and icons mapped to Cadence’s palette and icon set.</li>
+            </ul>
+            <p>
+              Cadence tracks one check-in per habit per day. The calendar shows
+              imported counts above one, and active weekly targets appear
+              alongside daily statistics. Historical schedules, reminders,
+              categories, and notes don’t transfer.
+            </p>
+          </section>
+
+          <section aria-labelledby="troubleshooting">
+            <h2 id="troubleshooting">If the import fails</h2>
+            <ul>
+              <li>
+                If the file won’t open, save a local copy and select it again.
+                Use a valid HabitKit v2 JSON export within the 16 MB limit.
+              </li>
+              <li>
+                If Cadence reports an unsupported version or invalid records,
+                export a fresh copy from HabitKit and try again.
+              </li>
+              <li>
+                If the export includes an inverse habit, Cadence stops before
+                saving. Keep the original export to preserve that history.
+              </li>
+            </ul>
+            <p>
+              Once your habits are imported, you can
+              <a href="/habit-tracker-widgets">add them to your home screen with Cadence widgets</a>.
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <section class="section shell faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <div class="faq-list">
+          <details>
+            <summary>Which HabitKit file can I import into Cadence?</summary>
+            <p>
+              Use the original HabitKit JSON export with formatVersion 2. Cadence
+              reads the file on your device and shows a preview before saving.
+            </p>
+          </details>
+          <details>
+            <summary>Can I import the same HabitKit export again?</summary>
+            <p>
+              Yes. Cadence matches previously imported habits by their HabitKit IDs.
+              New dates and higher completion counts merge without duplicating
+              check-ins. Cadence keeps your local habit edits, archive choices,
+              and corrections to unchanged dates.
+            </p>
+          </details>
+          <details>
+            <summary>Can I import inverse habits from HabitKit?</summary>
+            <p>
+              Cadence’s importer cannot import inverse habits. If the export contains
+              an inverse habit, the import stops before saving any changes.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <a class="brand" href="/">
+          <img src="/assets/cadence-icon.png" width="36" height="36" alt="">
+          Cadence
+        </a>
+        <nav aria-label="Footer">
+          <a href="/habit-tracker-widgets">Widgets</a>
+          <a href="/habitkit-import" aria-current="page">HabitKit import</a>
+          <a href="/privacy">Privacy</a>
+          <a href="https://github.com/madmax755/cadence"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

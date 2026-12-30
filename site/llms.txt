@@ -1,8 +1,8 @@
-# Cadence: Habit Heatmap Tracker
+# Cadence: Free Habit Tracker with Widgets & HabitKit Import
 
 > Cadence is a free, open-source habit tracker for Android and iPhone. It shows daily check-ins in color-coded heatmaps and tracks streaks across scheduled days.
 
-Availability: coming soon to Google Play and the App Store.
+Download the free Android APK from [GitHub Releases](https://github.com/madmax755/cadence/releases/latest). Cadence has no public listing on Google Play or the App Store.
 
 Features: habit heatmaps, scheduled streaks that skip rest days, one-tap check-ins, 7-, 30-, and 90-day insights, and offline reviews. The Habit checklist, Today, and Habit grid widgets support check-ins from the home screen on Android and iOS 17 or later. Cadence can import original HabitKit v2 JSON exports and export or restore its own JSON backups.
 
@@ -10,7 +10,9 @@ Privacy: Cadence collects no data. Habits, check-ins, and settings stay on the d
 
 ## Links
 
-- [Cadence website](https://cadence.maxkendall.com/)
+- [Cadence website](https://cadence.maxkendall.com/): Features, Android download, and frequently asked questions.
+- [Home screen widget guide](https://cadence.maxkendall.com/habit-tracker-widgets): Habit checklist, Today, and Habit grid setup on Android and iPhone.
+- [HabitKit import guide](https://cadence.maxkendall.com/habitkit-import): Export and import steps, supported data, and troubleshooting.
 - [Privacy policy](https://cadence.maxkendall.com/privacy)
 - [Source code](https://github.com/madmax755/cadence)
 - [Full product reference](https://cadence.maxkendall.com/llms-full.txt)

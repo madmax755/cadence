@@ -1,4 +1,4 @@
-# Cadence: Habit Heatmap Tracker
+# Cadence: Free Habit Tracker with Widgets & HabitKit Import
 
 Cadence is a free, open-source habit tracker built with Flutter. It visualizes daily habit check-ins with color-coded heatmaps and counts streaks on the days a habit is scheduled.
 
@@ -6,7 +6,7 @@ Cadence is a free, open-source habit tracker built with Flutter. It visualizes d
 
 Price: free. Heatmaps, widgets, insights, and import are included without a subscription.
 Mobile platforms: Android and iPhone. The iPhone app targets iOS 15 and later. Interactive iPhone home screen widgets require iOS 17 or later.
-Availability: coming soon to Google Play and the App Store.
+Android download: get the free APK from [GitHub Releases](https://github.com/madmax755/cadence/releases/latest). The release notes explain which APK to choose for a new install or an upgrade. Cadence has no public listing on Google Play or the App Store.
 The source repository includes instructions for running the app and building it for the web. Home screen widgets require the native mobile app.
 
 ## Habit tracking
@@ -19,17 +19,25 @@ The source repository includes instructions for running the app and building it 
 
 ## Interactive home screen widgets
 
-- Habit checklist: choose and order active habits, see recent check-in history, and tap a row to toggle today's check-in.
-- Today: see the first three scheduled habits and the total for the day. Tap a habit to toggle its check-in.
-- Habit grid: display 18 weeks of history for a selected habit and check in from the widget.
+- Habit checklist: choose and order active habits under Widgets > Habit checklist > Choose habits & order. Each row shows recent check-ins and today's checkbox.
+- Today: see the first three habits scheduled for today and your completion total across all of today's scheduled habits. Use Reorder habits in the Today preview to change the order of the Today widget and the dashboard.
+- Habit grid: choose one habit in the Habit grid preview to display 18 weeks of its history. All copies of the grid use the same selection.
+
+Tap a habit row in Habit checklist or Today, or the check-in control in Habit grid, to toggle today's check-in. Archived habits stay hidden.
+
+Android: open Cadence once, then choose a widget under Widgets and tap Add to home screen. If the launcher doesn't support pinning from the app, use the home screen widget picker.
+
+iPhone (iOS 17 or later): open the installed Cadence app once, then choose Cadence from the Home Screen widget gallery and tap Add Widget.
 
 ## Switching from HabitKit
 
-1. Save the original HabitKit v2 JSON export.
+1. In HabitKit, open Settings > Backup & Restore > Export a copy. Save the original HabitKit v2 JSON file where Cadence can access it.
 2. In Cadence, open Settings, select Import from HabitKit, then Choose JSON file.
-3. Review the habit and check-in counts and select Import habits.
+3. Review the active and archived habit counts and the check-in total. Decide whether to remove the example habits, then select Import habits.
 
-Cadence imports active and archived habits and their check-in history. Inverse habits are unsupported. The repository documents which fields are preserved and how re-imports merge with existing data.
+Cadence imports active and archived habits, names, descriptions, check-in dates and counts, active habit order, and current daily and weekly targets. It maps colors and icons to its own set. Historical schedules, reminders, categories, and notes do not transfer.
+
+An inverse habit stops the import before anything is saved. If the file is invalid or unreadable, save a fresh v2 JSON export locally and retry. The file must be within the 16 MB limit. Re-importing matches habits by source ID and merges new dates and higher counts while preserving local edits and corrections to unchanged dates.
 
 ## JSON backups and privacy
 
@@ -42,6 +50,8 @@ The website uses no analytics or cookies.
 ## Links
 
 - [Cadence website](https://cadence.maxkendall.com/)
+- [Home screen widget guide](https://cadence.maxkendall.com/habit-tracker-widgets)
+- [HabitKit import guide](https://cadence.maxkendall.com/habitkit-import)
 - [Privacy policy](https://cadence.maxkendall.com/privacy)
 - [Source code and documentation](https://github.com/madmax755/cadence)
 - [HabitKit import documentation](https://github.com/madmax755/cadence#import-from-habitkit)
