@@ -2,8 +2,30 @@ name: Tests
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+    paths:
+      - ".github/**"
+      - "analysis_options.yaml"
+      - "android/**"
+      - "assets/**"
+      - "ios/**"
+      - "lib/**"
+      - "pubspec.lock"
+      - "pubspec.yaml"
+      - "test/**"
+      - "web/**"
   pull_request:
+    paths:
+      - ".github/**"
+      - "analysis_options.yaml"
+      - "android/**"
+      - "assets/**"
+      - "ios/**"
+      - "lib/**"
+      - "pubspec.lock"
+      - "pubspec.yaml"
+      - "test/**"
+      - "web/**"
   workflow_dispatch:
 
 permissions:
@@ -23,5 +45,22 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/flutter
-      - run: flutter analyze --no-pub
-      - run: flutter test --no-pub
+      - name: Analyze and test
+        run: |
+          set -euo pipefail
+          analyze_log="$(mktemp)"
+          test_log="$(mktemp)"
+          flutter analyze --no-pub >"$analyze_log" 2>&1 &
+          analyze_pid=$!
+          flutter test --no-pub >"$test_log" 2>&1 &
+          test_pid=$!
+          status=0
+          if ! wait "$analyze_pid"; then
+            status=1
+          fi
+          if ! wait "$test_pid"; then
+            status=1
+          fi
+          cat "$analyze_log"
+          cat "$test_log"
+          exit "$status"
