@@ -104,6 +104,8 @@ jobs:
           mkdir -p build/android-release
           cp build/app/outputs/bundle/release/app-release.aab build/android-release/cadence.aab
           cp build/app/outputs/flutter-apk/app-release.apk build/android-release/cadence.apk
+          flutter build apk --release --no-pub --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk build/android-release/cadence-arm64.apk
       - name: Verify signatures and application ID
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -128,36 +130,39 @@ jobs:
             exit 1
           fi
           keystore=android/app/upload-keystore.jks
-          apk=build/android-release/cadence.apk
           aab=build/android-release/cadence.aab
 
-          # Verify the APK against the upload certificate and reject the Android debug identity.
-          apk_signers="$("$build_tools/apksigner" verify --print-certs "$apk")"
-          if grep -qi 'certificate DN: .*CN=Android Debug' <<< "$apk_signers"; then
-            echo "::error::The APK is signed with an Android debug key."
-            exit 1
-          fi
           expected_digest="$(keytool -exportcert -keystore "$keystore" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d ' ' -f 1)"
-          # Build Tools 36 prints "Signer #1", while 37 prefixes the signer with its scheme.
-          # All reported signing schemes must identify the same upload certificate.
-          actual_digest="$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$apk_signers" | sort -u)"
-          if [[ "$actual_digest" != "$expected_digest" ]]; then
-            echo "::error::The APK signer does not match the upload key."
-            exit 1
-          fi
+          for apk in build/android-release/cadence{,-arm64}.apk; do
+            apk_signers="$("$build_tools/apksigner" verify --print-certs "$apk")"
+            if grep -qi 'certificate DN: .*CN=Android Debug' <<< "$apk_signers"; then
+              echo "::error::$apk is signed with an Android debug key."
+              exit 1
+            fi
+            # All signing schemes must identify the same upload certificate.
+            actual_digest="$(sed -n 's/^.*certificate SHA-256 digest: //p' <<< "$apk_signers" | sort -u)"
+            if [[ "$actual_digest" != "$expected_digest" ]]; then
+              echo "::error::$apk does not match the upload key."
+              exit 1
+            fi
+            badging="$("$build_tools/aapt" dump badging "$apk")"
+            if ! grep -q "^package: name='com\.maxkendall\.cadence' " <<< "$badging"; then
+              echo "::error::$apk must have application ID com.maxkendall.cadence."
+              exit 1
+            fi
+            if [[ "$apk" == *-arm64.apk ]] && ! grep -qx "native-code: 'arm64-v8a'" <<< "$badging"; then
+              echo "::error::$apk must contain only ARM64 native libraries."
+              exit 1
+            fi
+          done
 
           # Strict verification requires every AAB entry to be signed by the upload key.
           jarsigner -verify -strict -keystore "$keystore" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$aab" "$ANDROID_KEY_ALIAS"
 
-          badging="$("$build_tools/aapt" dump badging "$apk")"
-          if ! grep -q "^package: name='com\.maxkendall\.cadence' " <<< "$badging"; then
-            echo "::error::The APK application ID must be com.maxkendall.cadence."
-            exit 1
-          fi
           cd build/android-release
-          sha256sum cadence.aab cadence.apk > SHA256SUMS
+          sha256sum cadence.aab cadence.apk cadence-arm64.apk > SHA256SUMS
       - name: Remove signing files
         if: always()
         run: rm -f android/key.properties android/app/upload-keystore.jks

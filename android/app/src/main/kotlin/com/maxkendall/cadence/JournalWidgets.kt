@@ -1,5 +1,6 @@
 package com.maxkendall.cadence
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -14,9 +15,9 @@ import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
 
 class TodayWidget : JournalWidgets()
 class GridWidget : JournalWidgets()
@@ -24,20 +25,52 @@ class GridWidget : JournalWidgets()
 open class JournalWidgets : AppWidgetProvider() {
     companion object {
         internal const val TOGGLE = "com.maxkendall.cadence.TOGGLE"
+        private const val ROLLOVER = "com.maxkendall.cadence.ROLLOVER"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        private val providers = listOf(TodayWidget::class.java, GridWidget::class.java, ChecklistWidget::class.java)
         private fun prefs(c: Context) = c.getSharedPreferences("cadence", Context.MODE_PRIVATE)
         fun read(c: Context): String? = prefs(c).getString("journal", null)
 
         fun write(c: Context, value: String) {
             prefs(c).edit().putString("journal", value).apply()
+            refresh(c)
+        }
+
+        private fun refresh(c: Context) {
             val manager = AppWidgetManager.getInstance(c)
-            for (type in listOf(TodayWidget::class.java, GridWidget::class.java, ChecklistWidget::class.java)) {
+            for (type in providers) {
                 val ids = manager.getAppWidgetIds(ComponentName(c, type))
                 if (ids.isNotEmpty()) render(c, manager, ids, type)
             }
+            scheduleRollover(c)
         }
-        internal fun date(day: Calendar = Calendar.getInstance()) =
-            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(day.time)
+
+        private fun dayStart(root: JSONObject): LocalTime {
+            val minutes = root.optInt("dayStartMinutes", 240).takeIf { it in 0 until 1440 } ?: 240
+            return LocalTime.of(minutes / 60, minutes % 60)
+        }
+
+        internal fun habitDay(root: JSONObject, now: ZonedDateTime = ZonedDateTime.now()): LocalDate {
+            val date = now.toLocalDate()
+            return if (now.toLocalTime() < dayStart(root)) date.minusDays(1) else date
+        }
+
+        private fun scheduleRollover(c: Context) {
+            val manager = AppWidgetManager.getInstance(c)
+            val intent = Intent(c, TodayWidget::class.java).setAction(ROLLOVER)
+            val pending = PendingIntent.getBroadcast(c, 0, intent, FLAGS)
+            val alarms = c.getSystemService(AlarmManager::class.java) ?: return
+            val raw = read(c)
+            if (raw == null || providers.none { manager.getAppWidgetIds(ComponentName(c, it)).isNotEmpty() }) {
+                alarms.cancel(pending)
+                return
+            }
+            val now = ZonedDateTime.now()
+            val start = dayStart(JSONObject(raw))
+            var next = now.toLocalDate().atTime(start).atZone(now.zone)
+            if (!next.isAfter(now)) next = next.toLocalDate().plusDays(1).atTime(start).atZone(now.zone)
+            alarms.set(AlarmManager.RTC, next.toInstant().toEpochMilli(), pending)
+        }
 
         private fun JSONArray.items() = (0 until length()).map { getJSONObject(it) }
         private fun JSONObject.dates() = getJSONArray("log").let { a ->
@@ -58,8 +91,9 @@ open class JournalWidgets : AppWidgetProvider() {
             val single = type == GridWidget::class.java
             val root = JSONObject(read(c) ?: "{}")
             val all = root.optJSONArray("habits")?.items().orEmpty()
-            val today = date()
-            val weekday = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1
+            val day = habitDay(root)
+            val today = day.toString()
+            val weekday = day.dayOfWeek.value
             val due = all.filter { habit ->
                 val days = habit.getJSONArray("days")
                 today in habit.dates() || (habit.getString("start") <= today &&
@@ -82,14 +116,12 @@ open class JournalWidgets : AppWidgetProvider() {
                 val image = Bitmap.createBitmap(432,168,Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(image)
                 val brush = Paint(Paint.ANTI_ALIAS_FLAG)
-                val cursor = Calendar.getInstance()
-                cursor.add(Calendar.DATE, 1 - weekday - 17 * 7)
+                val first = day.minusDays((weekday - 1 + 17 * 7).toLong())
                 for (index in 0 until 126) {
                     val x = index / 7 * 24f
                     val y = index % 7 * 24f
-                    brush.color = if (date(cursor) in log) color(focus) else 0xff363541.toInt()
+                    brush.color = if (first.plusDays(index.toLong()).toString() in log) color(focus) else 0xff363541.toInt()
                     canvas.drawRoundRect(x,y,x+19,y+19,4f,4f,brush)
-                    cursor.add(Calendar.DATE, 1)
                 }
                 views.setViewVisibility(R.id.heat, View.VISIBLE)
                 views.setImageViewBitmap(R.id.heat,image)
@@ -113,6 +145,10 @@ open class JournalWidgets : AppWidgetProvider() {
     }
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         render(context, manager, ids, javaClass)
+        scheduleRollover(context)
+    }
+    override fun onDisabled(context: Context) {
+        scheduleRollover(context)
     }
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
@@ -125,12 +161,17 @@ open class JournalWidgets : AppWidgetProvider() {
                     it.getString("id") == id
                 } ?: return
                 val log = habit.dates().toMutableSet()
-                val now = date()
-                if (!log.remove(now)) log.add(now)
+                val day = habitDay(root).toString()
+                if (!log.remove(day)) {
+                    log.add(day)
+                    if (day < habit.getString("start")) habit.put("start", day)
+                }
                 habit.put("log", JSONArray(log))
                 write(context,root.toString())
             }
-            Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> read(context)?.let { write(context, it) }
+            ROLLOVER, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED -> refresh(context)
             else -> super.onReceive(context, intent)
         }
     }

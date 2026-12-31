@@ -15,7 +15,7 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.json.JSONObject
-import java.util.Calendar
+import java.time.LocalDate
 
 // Code points in lib/style.dart order, checked by checklist_test.dart.
 private val glyphs = intArrayOf(
@@ -30,18 +30,15 @@ private data class ChecklistRow(
     val id: String, val name: String, val tint: Int, val icon: Int, val log: Set<String>
 )
 
-private class RowRenderer(private val context: Context, widthDp: Int) {
+private class RowRenderer(private val context: Context, widthDp: Int, day: LocalDate) {
     private val font = Typeface.createFromAsset(context.assets,
         "flutter_assets/packages/lucide_icons_flutter/assets/lucide.ttf")
     private val icons = mutableMapOf<Pair<Int, Int>, Bitmap>()
     private val marks = mutableMapOf<Pair<Int, Boolean>, Bitmap>()
-    private val clock = Calendar.getInstance()
-    val today = JournalWidgets.date(clock)
+    val today = day.toString()
     // Subtract side padding, icon, checkbox and gutters. A day is 9dp plus a 2dp gap.
-    private val days = List(((widthDp - 78 + 2) / 11).coerceAtLeast(1)) {
-        clock.add(Calendar.DATE, -1)
-        JournalWidgets.date(clock)
-    }.reversed()
+    private val count = ((widthDp - 78 + 2) / 11).coerceAtLeast(1)
+    private val days = List(count) { day.minusDays((count - it).toLong()).toString() }
 
     fun views(habit: ChecklistRow): RemoteViews {
         val row = RemoteViews(context.packageName, R.layout.checklist_row)
@@ -106,9 +103,8 @@ private class RowRenderer(private val context: Context, widthDp: Int) {
     }
 }
 
-private fun readRows(context: Context): List<ChecklistRow> {
-    val root = JSONObject(JournalWidgets.read(context) ?: return emptyList())
-    val habits = root.getJSONArray("habits")
+private fun readRows(root: JSONObject): List<ChecklistRow> {
+    val habits = root.optJSONArray("habits") ?: return emptyList()
     val palette = root.getJSONArray("palette")
     val rows = (0 until habits.length()).map { index ->
         val habit = habits.getJSONObject(index)
@@ -136,15 +132,17 @@ class ChecklistWidget : JournalWidgets() {
     companion object {
         @Suppress("DEPRECATION")
         fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val rows = readRows(context)
+            val root = JSONObject(JournalWidgets.read(context) ?: "{}")
+            val rows = readRows(root)
+            val day = JournalWidgets.habitDay(root)
             ids.forEach { id ->
                 val options = manager.getAppWidgetOptions(id)
                 val portrait = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
                     .takeIf { it > 0 } ?: 300
                 val landscape = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
-                val normal = layout(context, rows, portrait)
+                val normal = layout(context, rows, portrait, day)
                 val views = if (landscape > portrait) {
-                    RemoteViews(layout(context, rows, landscape), normal)
+                    RemoteViews(layout(context, rows, landscape, day), normal)
                 } else normal
                 manager.updateAppWidget(id, views)
             }
@@ -154,9 +152,9 @@ class ChecklistWidget : JournalWidgets() {
         }
 
         @Suppress("DEPRECATION")
-        private fun layout(context: Context, rows: List<ChecklistRow>, width: Int): RemoteViews {
+        private fun layout(context: Context, rows: List<ChecklistRow>, width: Int, day: LocalDate): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.checklist_widget)
-            val renderer = RowRenderer(context, width)
+            val renderer = RowRenderer(context, width, day)
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             views.setOnClickPendingIntent(R.id.list_header, open)
@@ -196,8 +194,9 @@ class ChecklistService : RemoteViewsService() {
             private var rows = emptyList<ChecklistRow>()
             override fun onCreate() { onDataSetChanged() }
             override fun onDataSetChanged() {
-                renderer = RowRenderer(context, width)
-                rows = readRows(context)
+                val root = JSONObject(JournalWidgets.read(context) ?: "{}")
+                renderer = RowRenderer(context, width, JournalWidgets.habitDay(root))
+                rows = readRows(root)
             }
             override fun onDestroy() { rows = emptyList() }
             override fun getCount() = rows.size

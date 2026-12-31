@@ -1,6 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoDatePicker, CupertinoDatePickerMode, showCupertinoModalPopup;
-
 import 'style.dart';
 
 class Editor extends StatefulWidget {
@@ -60,56 +57,7 @@ class _EditorState extends State<Editor> {
   }
 
   Future<void> pickReminderTime() async {
-    final selected = Journal.ios
-        ? await showCupertinoModalPopup<TimeOfDay>(
-            context: context,
-            builder: (context) {
-              var selection = reminderTime;
-              return ColoredBox(
-                color: panel,
-                child: SafeArea(
-                  top: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, selection),
-                            child: const Text('Done'),
-                          ),
-                        ],
-                      ),
-                      SizedBox(
-                        height: 216,
-                        child: CupertinoDatePicker(
-                          mode: CupertinoDatePickerMode.time,
-                          initialDateTime: DateTime(
-                            2000,
-                            1,
-                            1,
-                            selection.hour,
-                            selection.minute,
-                          ),
-                          use24hFormat: MediaQuery.alwaysUse24HourFormatOf(
-                            context,
-                          ),
-                          onDateTimeChanged: (date) =>
-                              selection = TimeOfDay.fromDateTime(date),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          )
-        : await showTimePicker(context: context, initialTime: reminderTime);
+    final selected = await pickTime(context, reminderTime);
     if (mounted && selected != null) {
       setState(() => reminderTime = selected);
     }
@@ -137,7 +85,7 @@ class _EditorState extends State<Editor> {
           icon: icon,
           color: color,
           days: days,
-          start: today(),
+          start: widget.store.today,
           reminderEnabled: reminderEnabled,
           reminderHour: reminderTime.hour,
           reminderMinute: reminderTime.minute,
@@ -329,12 +277,17 @@ class Details extends StatefulWidget {
 class _DetailsState extends State<Details> {
   late DateTime month = DateTime.utc(widget.date.year, widget.date.month);
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.store,
+    builder: (context, _) => buildDetails(context),
+  );
+
+  Widget buildDetails(BuildContext context) {
     final h = widget.store.habits.firstWhere(
       (v) => v.id == widget.habit.id,
       orElse: () => widget.habit,
     );
-    final now = today();
+    final now = widget.store.today;
     final next = DateTime.utc(month.year, month.month + 1);
     final cells = (month.weekday - 1) + shift(next, -1).day;
     return Sheet(

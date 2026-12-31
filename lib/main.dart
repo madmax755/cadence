@@ -91,18 +91,23 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   String? reviewTopic;
   final scroll = ScrollController();
   int tab = 0;
-  DateTime now = today();
-  late final Timer clock;
+  Timer? clock;
   int reset = 0;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    clock = Timer.periodic(const Duration(seconds: 20), (_) => tick());
+    tick();
   }
 
   void tick() {
-    if (today() != now) setState(() => now = today());
+    clock?.cancel();
+    widget.store.refreshDay();
+    final now = DateTime.now();
+    clock = Timer(
+      Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
+      tick,
+    );
   }
 
   @override
@@ -116,7 +121,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    clock.cancel();
+    clock?.cancel();
     scroll.dispose();
     super.dispose();
   }
@@ -279,56 +284,59 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             Expanded(
               child: ListenableBuilder(
                 listenable: store,
-                builder: (context, child) => SingleChildScrollView(
-                  controller: scroll,
-                  padding: EdgeInsets.only(top: mobile ? 18 : 28, bottom: 44),
-                  child: center(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (store.saveError)
-                          TextButton(
-                            onPressed: store.save,
-                            child: const Text(
-                              'Changes could not be saved. Tap to retry.',
+                builder: (context, child) {
+                  final now = store.today;
+                  return SingleChildScrollView(
+                    controller: scroll,
+                    padding: EdgeInsets.only(top: mobile ? 18 : 28, bottom: 44),
+                    child: center(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (store.saveError)
+                            TextButton(
+                              onPressed: store.save,
+                              child: const Text(
+                                'Changes could not be saved. Tap to retry.',
+                              ),
                             ),
-                          ),
-                        switch (store.reminderStatus) {
-                          ReminderStatus.ready => const SizedBox.shrink(),
-                          ReminderStatus.permissionRequired => const Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Text(
-                              'Allow Cadence notifications in device settings to receive reminders.',
+                          switch (store.reminderStatus) {
+                            ReminderStatus.ready => const SizedBox.shrink(),
+                            ReminderStatus.permissionRequired => const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Text(
+                                'Allow Cadence notifications in device settings to receive reminders.',
+                              ),
                             ),
-                          ),
-                          ReminderStatus.limitReached => const Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Text(
-                              'The device limit was reached. Turn off some reminders to make room for the rest.',
+                            ReminderStatus.limitReached => const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Text(
+                                'The device limit was reached. Turn off some reminders to make room for the rest.',
+                              ),
                             ),
-                          ),
-                          ReminderStatus.failed => TextButton(
-                            onPressed: store.refreshReminders,
-                            child: const Text(
-                              'Reminders could not be scheduled. Tap to retry.',
+                            ReminderStatus.failed => TextButton(
+                              onPressed: store.refreshReminders,
+                              child: const Text(
+                                'Reminders could not be scheduled. Tap to retry.',
+                              ),
                             ),
-                          ),
-                        },
-                        switch (tab) {
-                          1 => Insights(store, now),
-                          2 => WidgetStudio(store, now),
-                          3 => Reviews(
-                            store,
-                            now,
-                            reviewTopic,
-                            (topic) => setState(() => reviewTopic = topic),
-                          ),
-                          _ => Dashboard(store, now, key: ValueKey(reset)),
-                        },
-                      ],
+                          },
+                          switch (tab) {
+                            1 => Insights(store, now),
+                            2 => WidgetStudio(store, now),
+                            3 => Reviews(
+                              store,
+                              now,
+                              reviewTopic,
+                              (topic) => setState(() => reviewTopic = topic),
+                            ),
+                            _ => Dashboard(store, now, key: ValueKey(reset)),
+                          },
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ],

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cadence/main.dart';
 import 'package:cadence/reviews.dart';
 import 'package:cadence/style.dart';
@@ -6,6 +8,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final monday = DateTime.utc(2024, 2, 26);
+  test('Habit dates roll over at the configured local minute', () {
+    final newYear = DateTime.utc(2027);
+    expect(habitDay(DateTime(2027, 1, 1, 3, 59, 59)), shift(newYear, -1));
+    expect(habitDay(DateTime(2027, 1, 1, 4)), newYear);
+    expect(habitDay(DateTime(2027), startMinutes: 0), newYear);
+    expect(
+      habitDay(DateTime(2027, 1, 1, 6, 29), startMinutes: 390),
+      shift(newYear, -1),
+    );
+    expect(habitDay(DateTime(2027, 1, 1, 6, 30), startMinutes: 390), newYear);
+  });
+
   test(
     'Activity on leap week skips rest days and breaks on missed scheduled days',
     () {
@@ -34,15 +48,81 @@ void main() {
     final a = Journal(examples(monday))
       ..list = true
       ..featured = 'example3'
-      ..weeks = 30;
+      ..weeks = 30
+      ..dayStartMinutes = 390;
     final b = Journal([])..restore(a.encode());
     expect(b.list, true);
     expect(b.weeks, 30);
+    expect(b.dayStartMinutes, 390);
     expect(b.focus?.name, 'Workout');
     expect(b.habits.first.streak(monday), 12);
     expect(b.habits[2].log, a.habits[2].log);
     expect(b.encode(), a.encode());
     expect(localReport(b, monday, prompts[2]), contains('Drink water'));
+  });
+
+  testWidgets('Late-night check-ins follow the day start chosen in Settings', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(480, 900);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? saved;
+    messenger.setMockMethodCallHandler(Journal.bridge, (call) async {
+      if (call.method == 'write') saved = call.arguments as String;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(Journal.bridge, null));
+    var localNow = DateTime(2024, 2, 27, 2, 30);
+    final habit = Habit(
+      id: 'read',
+      name: 'Read',
+      icon: 1,
+      color: 1,
+      days: {DateTime.monday, DateTime.tuesday},
+      start: monday,
+    );
+    final store = Journal([habit], localNow: () => localNow);
+    await tester.pumpWidget(Cadence(store));
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip('Check in Read'));
+    expect(habit.log, {'2024-02-26'});
+    store.check(habit, shift(monday, 1));
+    expect(habit.log, {'2024-02-26'});
+
+    localNow = DateTime(2024, 2, 27, 4);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Check in Read'), findsOneWidget);
+    localNow = DateTime(2024, 2, 27, 2, 30);
+    store.refreshDay();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Undo Read'), findsOneWidget);
+
+    await tap(find.byTooltip('Settings'));
+    expect(find.text('4:00 AM'), findsOneWidget);
+    await tap(find.text('Day starts at'));
+    await tap(find.byTooltip('Switch to text input mode'));
+    final fields = find.descendant(
+      of: find.byType(TimePickerDialog),
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(fields.at(0), '2');
+    await tester.enterText(fields.at(1), '15');
+    await tap(find.text('OK'));
+    expect(find.text('2:15 AM'), findsOneWidget);
+    await tap(find.byTooltip('Close'));
+    await tap(find.byTooltip('Check in Read'));
+    expect(habit.log, {'2024-02-26', '2024-02-27'});
+    expect(jsonDecode(saved!)['dayStartMinutes'], 135);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
   test('Reviews use local check-ins and exclude archived habits', () {
     final active = Habit(

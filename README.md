@@ -32,6 +32,7 @@ Cadence tracks a single check-in per habit per day. The calendar shows imported 
 ## Tracking
 
 - Tap **+** to check in. Tap the checkmark to undo. Select a card for its monthly calendar, statistics, editing and deletion. Tap a past day to correct your history.
+- Habit days start at 4:00 a.m. local time. Change the cutoff in **Settings → Day starts at**. After-midnight check-ins before the cutoff count toward the previous day.
 - Choose the date in the landscape banner to review a past day. The return arrow takes you back to today.
 - Use the filter to show unfinished, completed or off-schedule habits. The latter includes habits that started after the selected day.
 - Each heatmap column runs Monday through Sunday. Brightness increases with consecutive check-ins. The outlined cell marks an open day at the end of the chart. Choose 20, 24 or 30 weeks in Settings.
@@ -60,7 +61,7 @@ Build with `flutter build apk --release`. Open Cadence once, then use **Widgets 
 
 The Android application ID is `com.maxkendall.cadence`. For local release signing, create `android/key.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Use an absolute keystore path or one relative to `android/app`. Release builds use the debug key when this file is absent.
 
-The GitHub Actions **Android release** workflow builds and verifies signed APK and AAB artifacts. Set the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Run it manually or push a tag matching the version in `pubspec.yaml`, such as `v1.2.0`. Download the builds and `SHA256SUMS` from the workflow artifact.
+The GitHub Actions **Android release** workflow builds and verifies signed universal APK, ARM64 APK and AAB artifacts. Set the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Run it manually or push a tag matching the version in `pubspec.yaml`, such as `v1.4.0`. Download the builds and `SHA256SUMS` from the workflow artifact.
 
 ### iOS
 
