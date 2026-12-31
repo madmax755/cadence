@@ -8,6 +8,29 @@ import 'editor.dart';
 class Settings extends StatelessWidget {
   final Journal store;
   const Settings(this.store, {super.key});
+
+  Widget dayStartSetting(BuildContext context) {
+    final time = TimeOfDay(
+      hour: store.dayStartMinutes ~/ 60,
+      minute: store.dayStartMinutes % 60,
+    );
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('Day starts at', style: type(16, weight: semi)),
+      subtitle: Text(
+        'Check-ins before this time count toward the previous day.',
+        style: type(14, color: muted, height: 1.5),
+      ),
+      trailing: Text(time.format(context), style: type(15, color: accent)),
+      onTap: () async {
+        final selected = await pickTime(context, time);
+        if (selected == null) return;
+        store.dayStartMinutes = selected.hour * 60 + selected.minute;
+        await store.save();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
@@ -16,6 +39,10 @@ class Settings extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          dayStartSetting(context),
+          gap(16),
+          const Divider(),
+          gap(16),
           Text('History grid', style: type(16, weight: semi)),
           gap(6),
           Text(

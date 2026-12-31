@@ -67,6 +67,24 @@ void main() {
   }
 
   storageTest(
+    'A reminder before the cutoff moves to the next calendar weekday',
+    () async {
+      final run = _run()
+        ..days = {DateTime.sunday}
+        ..reminderHour = 2;
+      final notifications = FakeNotifications();
+      final journal = Journal([run], reminderScheduler: notifications);
+      await journal.save();
+      expect(notifications.pending.single.weekday, DateTime.monday);
+      expect(notifications.pending.single.hour, 2);
+
+      journal.dayStartMinutes = 0;
+      await journal.save();
+      expect(notifications.pending.single.weekday, DateTime.sunday);
+    },
+  );
+
+  storageTest(
     'A saved reminder reloads and schedules without asking permission',
     () async {
       await Journal([_run()]).save();

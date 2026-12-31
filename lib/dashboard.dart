@@ -14,6 +14,14 @@ class Dashboard extends StatefulWidget {
 class _DashboardState extends State<Dashboard> {
   String filter = 'All habits';
   DateTime? past;
+
+  @override
+  void didUpdateWidget(Dashboard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selected = past;
+    if (selected != null && !selected.isBefore(widget.now)) past = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = widget.journal;
@@ -52,10 +60,12 @@ class _DashboardState extends State<Dashboard> {
                   initialDate: date,
                   firstDate: DateTime(2000),
                   lastDate: widget.now,
+                  currentDate: widget.now,
                 );
                 if (picked != null && mounted) {
                   setState(() {
-                    past = dayOf(picked) == widget.now ? null : dayOf(picked);
+                    final day = dayOf(picked);
+                    past = day.isBefore(widget.now) ? day : null;
                     filter = 'All habits';
                   });
                 }

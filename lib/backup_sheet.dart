@@ -30,7 +30,7 @@ class _BackupSheetState extends State<BackupSheet> {
         );
       }
       final destination = await FilePicker.saveFile(
-        fileName: 'cadence-backup-${keyOf(today())}.json',
+        fileName: 'cadence-backup-${keyOf(widget.store.today)}.json',
         mimeType: 'application/json',
         bytes: bytes,
       );

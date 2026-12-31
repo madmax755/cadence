@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoDatePicker, CupertinoDatePickerMode, showCupertinoModalPopup;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -78,6 +81,59 @@ BoxDecoration box({Color color = panel, double r = 18, Color? line = border}) =>
       border: line == null ? null : Border.all(color: line),
     );
 Widget gap(double n) => SizedBox(width: n, height: n);
+
+Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initialTime) {
+  return Journal.ios
+      ? showCupertinoModalPopup<TimeOfDay>(
+          context: context,
+          builder: (context) {
+            var selection = initialTime;
+            return ColoredBox(
+              color: panel,
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, selection),
+                          child: const Text('Done'),
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      height: 216,
+                      child: CupertinoDatePicker(
+                        mode: CupertinoDatePickerMode.time,
+                        initialDateTime: DateTime(
+                          2000,
+                          1,
+                          1,
+                          selection.hour,
+                          selection.minute,
+                        ),
+                        use24hFormat: MediaQuery.alwaysUse24HourFormatOf(
+                          context,
+                        ),
+                        onDateTimeChanged: (date) =>
+                            selection = TimeOfDay.fromDateTime(date),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        )
+      : showTimePicker(context: context, initialTime: initialTime);
+}
 
 class Tap extends StatelessWidget {
   final VoidCallback? onTap;

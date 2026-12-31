@@ -3,7 +3,26 @@ import SwiftUI
 import WidgetKit
 
 private let shared = UserDefaults(suiteName: "group.com.maxkendall.cadence")!
-private let calendar = Calendar(identifier: .gregorian)
+private let calendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .autoupdatingCurrent
+    return calendar
+}()
+
+private func dayStart(_ minutes: Int?) -> Int {
+    guard let minutes, (0..<1440).contains(minutes) else { return 240 }
+    return minutes
+}
+
+private func habitDay(_ date: Date, startMinutes: Int?) -> Date {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    let midnight = calendar.startOfDay(for: date)
+    if parts.hour! * 60 + parts.minute! < dayStart(startMinutes) {
+        return calendar.date(byAdding: .day, value: -1, to: midnight)!
+    }
+    return midnight
+}
+
 private func key(_ date: Date) -> String {
     let parts = calendar.dateComponents([.year, .month, .day], from: date)
     return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
@@ -32,6 +51,7 @@ struct Journal: Decodable {
     let habits: [Habit]
     let palette: [Int]
     let featured: String?
+    let dayStartMinutes: Int?
     static func load() -> Journal? {
         guard let data = shared.string(forKey: "journal")?.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(Journal.self, from: data)
@@ -55,9 +75,14 @@ struct ToggleHabit: AppIntent {
               var habits = root["habits"] as? [[String: Any]],
               let i = habits.firstIndex(where: { $0["id"] as? String == id }),
               var dates = habits[i]["log"] as? [String] else { return .result() }
-        let date = key(Date())
+        let date = key(habitDay(Date(), startMinutes: root["dayStartMinutes"] as? Int))
         if let index = dates.firstIndex(of: date) { dates.remove(at: index) }
-        else { dates.append(date) }
+        else {
+            dates.append(date)
+            if let start = habits[i]["start"] as? String, date < start {
+                habits[i]["start"] = date
+            }
+        }
         habits[i]["log"] = dates
         root["habits"] = habits
         let output = try JSONSerialization.data(withJSONObject: root)
@@ -71,7 +96,8 @@ struct Entry: TimelineEntry {
     let date: Date
     let journal: Journal?
     let page = shared.integer(forKey: "checklistPage")
-    var weekday: Int { (calendar.component(.weekday, from: date) + 5) % 7 + 1 }
+    var day: Date { habitDay(date, startMinutes: journal?.dayStartMinutes) }
+    var weekday: Int { (calendar.component(.weekday, from: day) + 5) % 7 + 1 }
 }
 
 struct Provider: TimelineProvider {
@@ -81,15 +107,23 @@ struct Provider: TimelineProvider {
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let now = Date()
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
-        completion(Timeline(entries: [Entry(date: now, journal: Journal.load())], policy: .after(tomorrow)))
+        let journal = Journal.load()
+        let minutes = dayStart(journal?.dayStartMinutes)
+        let entries = [Entry(date: now, journal: journal)]
+        if let next = calendar.nextDate(after: now, matching: DateComponents(
+            hour: minutes / 60, minute: minutes % 60, second: 0
+        ), matchingPolicy: .nextTime) {
+            completion(Timeline(entries: entries + [Entry(date: next, journal: journal)], policy: .atEnd))
+        } else {
+            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(3600))))
+        }
     }
 }
 
 struct HabitView: View {
     let entry: Entry
     let grid: Bool
-    var today: String { key(entry.date) }
+    var today: String { key(entry.day) }
 
     func row(_ h: Habit, _ journal: Journal) -> some View {
         Button(intent: ToggleHabit(h.id)) {
@@ -109,7 +143,7 @@ struct HabitView: View {
                 let side = min(geo.size.width / 18, geo.size.height / 7)
                 Canvas { context, _ in
                     for i in 0..<126 {
-                        let day = calendar.date(byAdding: .day, value: i - 118 - entry.weekday, to: entry.date)!
+                        let day = calendar.date(byAdding: .day, value: i - 118 - entry.weekday, to: entry.day)!
                         let rect = CGRect(x: CGFloat(i / 7) * side, y: CGFloat(i % 7) * side,
                                           width: side * 0.8, height: side * 0.8)
                         let color = h.log.contains(key(day)) ? journal.tint(h) : Color.white.opacity(0.13)
@@ -212,7 +246,7 @@ struct ChecklistView: View {
 
     @ViewBuilder func list(_ journal: Journal) -> some View {
         let rows = journal.selected
-        let today = key(entry.date)
+        let today = key(entry.day)
         let perPage = 8
         let pages = max(1, (rows.count + perPage - 1) / perPage)
         let page = min(max(0, entry.page), pages - 1)
@@ -230,7 +264,7 @@ struct ChecklistView: View {
                     let icon = habit.icon ?? 0
                     Image(systemName: symbols.indices.contains(icon) ? symbols[icon] : "circle")
                         .resizable().scaledToFit().frame(width: 18, height: 18)
-                    DayStrip(habit: habit, date: entry.date, tint: journal.tint(habit))
+                    DayStrip(habit: habit, date: entry.day, tint: journal.tint(habit))
                     Image(systemName: checked ? "checkmark.square.fill" : "square")
                         .resizable().scaledToFit().frame(width: 18, height: 18)
                 }

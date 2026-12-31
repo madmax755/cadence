@@ -39,6 +39,7 @@ void main() {
           ..featured = '2'
           ..list = true
           ..weeks = 30
+          ..dayStartMinutes = 375
           ..haptics = false;
 
     final content = encodeBackup(journal);
@@ -56,13 +57,16 @@ void main() {
     expect(decodeBackup(encodeBackup(Journal([]))).habits, isEmpty);
   });
 
-  test('Backups created before reminders default to off', () {
+  test('Older backups default to a 4 a.m. start with reminders off', () {
     final root = jsonDecode(encodeBackup(Journal([habit('one', 'Read')])));
+    root['journal'].remove('dayStartMinutes');
     (root['journal']['habits'][0] as Map)
       ..remove('reminderEnabled')
       ..remove('reminderHour')
       ..remove('reminderMinute');
-    final restored = decodeBackup(jsonEncode(root)).habits.single;
+    final journal = decodeBackup(jsonEncode(root));
+    expect(journal.dayStartMinutes, defaultDayStartMinutes);
+    final restored = journal.habits.single;
     expect(restored.reminderEnabled, isFalse);
     expect(restored.reminderHour, 9);
     expect(restored.reminderMinute, 0);
@@ -73,6 +77,8 @@ void main() {
     for (final change in <void Function(Map<String, dynamic>)>[
       (root) => root['version'] = 2,
       (root) => root['journal']['weeks'] = 100,
+      (root) => root['journal']['dayStartMinutes'] = 1440,
+      (root) => root['journal']['dayStartMinutes'] = -1,
       (root) => root['journal']['habits'][0]['icon'] = -1,
       (root) => root['journal']['habits'][0]['color'] = 99,
       (root) => root['journal']['habits'][0]['days'] = [8],

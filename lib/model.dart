@@ -9,9 +9,23 @@ import 'reminders.dart';
 
 // Local calendar days, encoded as UTC midnights so a day is always 24 hours.
 DateTime dayOf(DateTime date) => DateTime.utc(date.year, date.month, date.day);
-DateTime today() => dayOf(DateTime.now());
 DateTime shift(DateTime date, int days) => date.add(Duration(days: days));
 String keyOf(DateTime date) => date.toIso8601String().substring(0, 10);
+
+const defaultDayStartMinutes = 4 * 60;
+
+DateTime habitDay(
+  DateTime localTime, {
+  int startMinutes = defaultDayStartMinutes,
+}) {
+  final date = dayOf(localTime);
+  // Compare wall-clock minutes so a daylight-saving jump doesn't move the cutoff.
+  return localTime.hour * 60 + localTime.minute < startMinutes
+      ? shift(date, -1)
+      : date;
+}
+
+DateTime today() => habitDay(DateTime.now());
 
 class Habit {
   final String id;
@@ -195,10 +209,29 @@ class Journal extends ChangeNotifier {
   ReminderStatus reminderStatus = ReminderStatus.ready;
   Set<HabitReminder>? _syncedReminders;
   int weeks = 24;
+  int dayStartMinutes = defaultDayStartMinutes;
+  final DateTime Function() _localNow;
+  late DateTime _lastDay;
   // The checklist has its own stable order. Hidden entries retain their slots.
   Map<String, bool> _checklist;
-  Journal(this.habits, {Map<String, bool>? checklist, this.reminderScheduler})
-    : _checklist = checklist ?? {for (final h in habits) h.id: true};
+  Journal(
+    this.habits, {
+    Map<String, bool>? checklist,
+    this.reminderScheduler,
+    DateTime Function()? localNow,
+  }) : _localNow = localNow ?? DateTime.now,
+       _checklist = checklist ?? {for (final h in habits) h.id: true} {
+    _lastDay = today;
+  }
+
+  DateTime get today => habitDay(_localNow(), startMinutes: dayStartMinutes);
+
+  void refreshDay() {
+    final date = today;
+    if (_lastDay == date) return;
+    _lastDay = date;
+    notifyListeners();
+  }
 
   List<Habit> get checklistOrder {
     final remaining = {for (final h in habits) h.id: h};
@@ -241,6 +274,7 @@ class Journal extends ChangeNotifier {
     'list': list,
     'weeks': weeks,
     'haptics': haptics,
+    'dayStartMinutes': dayStartMinutes,
   };
 
   String encode() => jsonEncode({...data, 'palette': palette});
@@ -256,6 +290,11 @@ class Journal extends ChangeNotifier {
     weeks = json['weeks'] ?? 24;
     featured = json['featured'];
     haptics = json['haptics'] ?? true;
+    final minutes = json['dayStartMinutes'];
+    dayStartMinutes = minutes is int && minutes >= 0 && minutes < 24 * 60
+        ? minutes
+        : defaultDayStartMinutes;
+    _lastDay = today;
     notifyListeners();
   }
 
@@ -278,6 +317,7 @@ class Journal extends ChangeNotifier {
         for (final h in habits) {
           final other = updates[h.id];
           if (other != null) {
+            h.start = other.start;
             h.log
               ..clear()
               ..addAll(other.log);
@@ -288,7 +328,7 @@ class Journal extends ChangeNotifier {
         restore(raw);
       }
     } else if (first) {
-      habits = examples(today());
+      habits = examples(today);
       await save();
       return;
     }
@@ -306,7 +346,13 @@ class Journal extends ChangeNotifier {
             name: h.name,
             hour: h.reminderHour,
             minute: h.reminderMinute,
-            weekday: day,
+            // An after-midnight reminder before the cutoff belongs to the
+            // previous habit day, so it fires on the next calendar weekday.
+            weekday:
+                day != null &&
+                    h.reminderHour * 60 + h.reminderMinute < dayStartMinutes
+                ? day % 7 + 1
+                : day,
           ),
   };
 
@@ -350,6 +396,7 @@ class Journal extends ChangeNotifier {
   Future<void> _writing = Future.value();
   Future<void> save() {
     _syncChecklist();
+    _lastDay = today;
     final raw = encode();
     final reminders = _reminders;
     _writing = _writing.then((_) async {
@@ -396,7 +443,7 @@ class Journal extends ChangeNotifier {
   }
 
   void check(Habit h, DateTime d) {
-    if (d.isAfter(today())) return;
+    if (d.isAfter(today)) return;
     if (haptics) HapticFeedback.selectionClick();
     h.toggle(d);
     save();

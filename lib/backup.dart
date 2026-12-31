@@ -1,6 +1,14 @@
 import 'dart:convert';
 
-import 'style.dart' show Habit, Journal, allDays, glyphs, keyOf, palette;
+import 'style.dart'
+    show
+        Habit,
+        Journal,
+        allDays,
+        defaultDayStartMinutes,
+        glyphs,
+        keyOf,
+        palette;
 
 const _format = 'cadence-backup';
 const _version = 1;
@@ -27,7 +35,9 @@ Journal decodeBackup(String text) {
       data['list'] is! bool ||
       data['haptics'] is! bool ||
       data['weeks'] is! int ||
-      !const [20, 24, 30].contains(data['weeks'])) {
+      !const [20, 24, 30].contains(data['weeks']) ||
+      (data.containsKey('dayStartMinutes') &&
+          !_index(data['dayStartMinutes'], 24 * 60))) {
     throw const FormatException('The backup contains invalid settings.');
   }
 
@@ -49,6 +59,8 @@ Journal decodeBackup(String text) {
     ..featured = featured as String?
     ..list = data['list'] as bool
     ..haptics = data['haptics'] as bool
+    ..dayStartMinutes =
+        data['dayStartMinutes'] as int? ?? defaultDayStartMinutes
     ..weeks = data['weeks'] as int;
 }
 

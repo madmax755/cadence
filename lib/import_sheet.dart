@@ -205,7 +205,7 @@ class ArchiveSheet extends StatelessWidget {
                     child: Tap(
                       onTap: () => modal(
                         context,
-                        Details(h, store, today(), archived: true),
+                        Details(h, store, store.today, archived: true),
                       ),
                       child: Row(
                         children: [
