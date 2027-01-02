@@ -2,21 +2,51 @@ name: Android release
 
 on:
   workflow_dispatch:
+    inputs:
+      upload_play:
+        description: Upload the signed bundle to Google Play internal testing
+        type: boolean
+        default: true
   push:
-    tags: ['v*.*.*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
 
+concurrency:
+  group: cadence-play-internal
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   android:
     name: Build signed Android releases
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Read release version
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          version="$(awk '$1 == "version:" {print $2; exit}' pubspec.yaml)"
+          if [[ ! "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]]; then
+            echo "::error::Expected X.Y.Z with a positive +BUILD in pubspec.yaml."
+            exit 1
+          fi
+          name="${BASH_REMATCH[1]}"
+          code="${BASH_REMATCH[2]}"
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v$name" ]]; then
+            echo "::error::The release tag must match v$name from pubspec.yaml."
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -34,22 +64,6 @@ jobs:
             /usr/local/lib/android/sdk/cmake/3.22.1
           key: android-ndk-28.2.13676358-cmake-3.22.1
       - uses: ./.github/actions/flutter
-      - name: Read release version
-        id: version
-        env:
-          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: |
-          set -euo pipefail
-          version="$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+)(\+[0-9]+)?[[:space:]]*$/\1/p' pubspec.yaml)"
-          if [[ -z "$version" ]]; then
-            echo "::error::Expected a MAJOR.MINOR.PATCH version in pubspec.yaml, optionally followed by +BUILD."
-            exit 1
-          fi
-          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v$version" ]]; then
-            echo "::error::The release tag must match v$version from pubspec.yaml."
-            exit 1
-          fi
-          echo "name=$version" >> "$GITHUB_OUTPUT"
       - name: Install Android upload key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -173,3 +187,17 @@ jobs:
           name: cadence-android-${{ steps.version.outputs.name }}
           path: build/android-release/
           if-no-files-found: error
+      - name: Install Play uploader dependencies
+        if: github.event_name == 'push' || inputs.upload_play
+        run: |
+          python3 -m venv "$RUNNER_TEMP/play-uploader"
+          "$RUNNER_TEMP/play-uploader/bin/python" -m pip install -r tool/play-requirements.txt
+      - name: Upload AAB to Google Play internal testing
+        if: github.event_name == 'push' || inputs.upload_play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          "$RUNNER_TEMP/play-uploader/bin/python" tool/play_internal_upload.py \
+            build/android-release/cadence.aab "$VERSION_NAME" "$VERSION_CODE"
