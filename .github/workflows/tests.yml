@@ -14,6 +14,7 @@ on:
       - "pubspec.yaml"
       - "test/**"
       - "tool/play*"
+      - "tool/asc_dist_signing*"
       - "web/**"
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - "pubspec.yaml"
       - "test/**"
       - "tool/play*"
+      - "tool/asc_dist_signing*"
       - "web/**"
   workflow_dispatch:
 
