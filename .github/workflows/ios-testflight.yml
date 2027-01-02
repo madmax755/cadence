@@ -10,7 +10,7 @@ on:
         description: Release tag (vX.Y.Z). Leave blank to build the selected ref at its pubspec version.
         type: string
       upload:
-        description: Upload to TestFlight and create temporary signing credentials if needed
+        description: Upload the signed IPA to TestFlight
         type: boolean
         default: false
 
@@ -86,12 +86,16 @@ jobs:
           flutter build ios --release --config-only --no-pub --no-codesign \
             --build-name="$VERSION" --build-number="$NUMBER"
       - name: Prepare App Store Connect key
-        if: env.UPLOAD == 'true'
         env:
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_WIDGET_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROFILE_BASE64 }}
           KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
+          if [[ "$UPLOAD" != 'true' && -n "$IOS_PROVISIONING_PROFILE_BASE64" && -n "$IOS_WIDGET_PROFILE_BASE64" ]]; then
+            exit 0
+          fi
           [[ -n "$KEY_BASE64" && "$KEY_ID" =~ ^[a-zA-Z0-9]+$ && -n "$ISSUER" ]] || {
             echo "::error::Missing App Store Connect credentials."
             exit 1
@@ -114,6 +118,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          IOS_DISTRIBUTION_CERT_ID: ${{ secrets.IOS_DISTRIBUTION_CERT_ID }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           IOS_WIDGET_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROFILE_BASE64 }}
         run: python3 "$CI_TOOLS/asc_dist_signing.py" setup
@@ -207,9 +212,6 @@ jobs:
         run: python3 "$CI_TOOLS/asc_dist_signing.py" build-status
       - name: Clean up signing credentials
         if: always() && steps.signing.outcome != 'skipped'
-        env:
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: python3 "$CI_TOOLS/asc_dist_signing.py" cleanup
       - name: Remove App Store Connect key and export options
         if: always()
