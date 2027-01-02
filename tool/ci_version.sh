@@ -3,9 +3,13 @@
 set -euo pipefail
 
 tag="${RELEASE_TAG:-}"
-if [[ -z "$tag" ]]; then
+if [[ -z "$tag" || "${GITHUB_EVENT_NAME:-}" == push ]]; then
   pubspec="${1:-$(dirname "$0")/../pubspec.yaml}"
   version=$(awk '$1 == "version:" {split($2, a, "+"); print a[1]; exit}' "$pubspec")
+  if [[ "${GITHUB_EVENT_NAME:-}" == push && "$tag" != "v$version" ]]; then
+    echo "::error::The release tag must match v$version from pubspec.yaml." >&2
+    exit 1
+  fi
   tag="v$version"
 fi
 if [[ ! "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then

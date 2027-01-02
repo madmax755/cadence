@@ -61,8 +61,6 @@ Build with `flutter build apk --release`. Open Cadence once, then use **Widgets 
 
 The Android application ID is `com.maxkendall.cadence`. For local release signing, create `android/key.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Use an absolute keystore path or one relative to `android/app`. Release builds use the debug key when this file is absent.
 
-The GitHub Actions **Android release** workflow builds and verifies signed universal APK, ARM64 APK and AAB artifacts. Set the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Run it manually or push a tag matching the version in `pubspec.yaml`, such as `v1.4.0`. Download the builds and `SHA256SUMS` from the workflow artifact.
-
 ### iOS
 
 The app targets iOS 15 and later. The interactive WidgetKit extension uses App Intents and requires iOS 17 or later.
@@ -73,6 +71,17 @@ The app targets iOS 15 and later. The interactive WidgetKit extension uses App I
 4. Build Runner, open it once and add Cadence through the Home Screen widget gallery. Check that a widget tap updates the app and that a change in the app updates all three widgets.
 
 The web build provides interactive previews. Native widgets require the installed mobile app. Operating systems control background refresh timing.
+
+## Cutting a release
+
+1. Update `pubspec.yaml` to `X.Y.Z+BUILD`. Android uses `X.Y.Z` as the version name and `BUILD` as its version code. Choose a build number higher than every version code already on Google Play. iOS uses `X.Y.Z` with a build number of 2000 plus the GitHub Actions workflow run number.
+2. Run the formatting checks, `flutter analyze` and `flutter test`. Verify the signed ARM64 APK, merge the release commit to `main`, then push the matching tag `vX.Y.Z` at that commit. Prerelease tags such as `v1.2.3-rc1` are ignored.
+3. Check that **Android release** published the completed release to **Google Play → Internal testing** and that **iOS TestFlight** finished processing the build in TestFlight. The workflows target internal testing and TestFlight only, with no App Store review submission.
+4. Download the signed ARM64 APK and `SHA256SUMS` from the Android workflow artifact. Verify the checksum, attach the APK to the matching GitHub release, and verify the published download.
+
+The Android workflow verifies and stores the universal APK, ARM64 APK and AAB before publishing the bundle. Configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` for signing. Set `PLAY_SERVICE_ACCOUNT_JSON` to a service account key with permission to release Cadence to testing tracks.
+
+For a manual **Android release** run, clear **Upload the signed bundle to Google Play internal testing** to build signed artifacts only. For a manual **iOS TestFlight** run, optionally select a release tag and enable **Upload to TestFlight** to publish. The iOS upload option defaults to off for manual runs.
 
 ## Back up and restore
 
